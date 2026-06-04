@@ -1,0 +1,7 @@
+theme: jekyll-theme-cayman
+title: FT891-Interface
+description: Yaesu FT-891 CAT control library, virtual radio simulator, and xUnit tests.
+exclude:
+  - FT891.Core
+  - FT891.Simulator
+  - FT891.Tests
