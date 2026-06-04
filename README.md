@@ -12,6 +12,37 @@ encodes per-command knowledge — everything else is thin glue on top of it.
 
 ---
 
+## A note from the author
+
+> Built as a hand-off for a friend — you know who you are, Mr Half Greek Sir 👋 —
+> who's working on something genuinely interesting and wanted a clean CAT
+> interface in a framework he's comfortable with.
+
+Honest attribution, because it was a proper joint effort:
+
+- **I wrote the core** — the `ICatInterface` contract and the `FT891Cat`
+  transceiver implementation: the command-building and reply-parsing that
+  actually talks to the radio.
+- **Claude filled in the boilerplate** (after the thing kicked my ass for eight
+  hours and I wanted to go to bed), then wrote all the READMEs and the code
+  comments afterwards.
+- I also ended up writing the **simulator**, because I was losing the plot
+  testing against nothing.
+
+So: a solid joint effort.
+
+### Status & caveats
+
+- ✅ It **builds**, and the test suite runs green.
+- ⚠️ I **don't have a real FT-891 to test against** — it's verified against the
+  simulator, not actual hardware.
+- ⚠️ It's **light on error handling**, so expect a niggle or two.
+
+It should, I hope, mostly work. Good luck with what you're building — a tidy
+interface in the framework you're comfortable with should help.
+
+---
+
 ## The three projects
 
 | Project | Type | What it is | Docs |
