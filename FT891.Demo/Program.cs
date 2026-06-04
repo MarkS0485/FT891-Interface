@@ -64,12 +64,28 @@ namespace FT891.Demo
 
         private static string LoadCwSource(string[] args)
         {
+            // 1) explicit --cw-source <path>
             for (int i = 0; i < args.Length - 1; i++)
                 if (string.Equals(args[i], "--cw-source", StringComparison.OrdinalIgnoreCase))
                 {
                     try { return File.ReadAllText(args[i + 1]); }
-                    catch { /* fall through to the default */ }
+                    catch { /* fall through */ }
                 }
+
+            // 2) the bundled Clarke & Dawe script (embedded resource)
+            try
+            {
+                var asm = typeof(Program).Assembly;
+                string name = Array.Find(asm.GetManifestResourceNames(),
+                    n => n.EndsWith("clarke_dawe_the_inertia_inquiry.md", StringComparison.OrdinalIgnoreCase));
+                if (name != null)
+                    using (var s = asm.GetManifestResourceStream(name))
+                    using (var r = new StreamReader(s))
+                        return r.ReadToEnd();
+            }
+            catch { /* fall through */ }
+
+            // 3) last-ditch built-in line
             return DefaultCwSource;
         }
 
@@ -92,8 +108,9 @@ namespace FT891.Demo
                     Ui.WriteAt(2, 7, "2   Band scanner       (sweep the band, find active channels)", ConsoleColor.White);
                     Ui.WriteAt(2, 8, "3   Listen + waterfall (live spectrum & scrolling waterfall)", ConsoleColor.White);
                     Ui.WriteAt(2, 9, "4   Morse decoder      (decode the CW beacon: raw + plain English)", ConsoleColor.White);
-                    Ui.WriteAt(2, 11, "Q   Quit", ConsoleColor.DarkGray);
-                    Ui.WriteAt(2, 12, "Driving a virtual FT-891 over CAT — everything here is a real library call.", ConsoleColor.DarkGray);
+                    Ui.WriteAt(2, 10, "5   Spectrum heatmap   (fast full-band CAT scan into a heatmap)", ConsoleColor.White);
+                    Ui.WriteAt(2, 12, "Q   Quit", ConsoleColor.DarkGray);
+                    Ui.WriteAt(2, 13, "Driving a virtual FT-891 over CAT — everything here is a real library call.", ConsoleColor.DarkGray);
 
                     ConsoleKeyInfo k = Console.ReadKey(true);
                     switch (k.Key)
@@ -102,6 +119,7 @@ namespace FT891.Demo
                         case ConsoleKey.D2: await ScannerScreen.RunAsync(cat, BandLowHz, BandHighHz, ScanStepHz).ConfigureAwait(false); break;
                         case ConsoleKey.D3: await WaterfallScreen.RunAsync(cat, band).ConfigureAwait(false); break;
                         case ConsoleKey.D4: await MorseDecoderScreen.RunAsync(cat, beacon).ConfigureAwait(false); break;
+                        case ConsoleKey.D5: await HeatmapScreen.RunAsync(cat, BandLowHz, BandHighHz).ConfigureAwait(false); break;
                         case ConsoleKey.Q:
                         case ConsoleKey.Escape:
                             Ui.SafeClear();

@@ -61,7 +61,7 @@ namespace FT891.Demo
                     var rowVals = new double[cols];
                     for (int x = 0; x < cols; x++)
                         rowVals[x] = (spec[x] * specH >= level) ? spec[x] : 0.0;
-                    RenderRow(left, specTop + r, rowVals);
+                    Ui.RenderRow(left, specTop + r, rowVals);
                 }
 
                 // Frequency axis.
@@ -70,7 +70,7 @@ namespace FT891.Demo
                     ConsoleColor.DarkGray);
 
                 // Waterfall.
-                for (int r = 0; r < wfH; r++) RenderRow(left, wfTop + r, rows[r]);
+                for (int r = 0; r < wfH; r++) Ui.RenderRow(left, wfTop + r, rows[r]);
 
                 Ui.WriteAt(left, Ui.Height - 1, "press any key to return", ConsoleColor.DarkGray);
 
@@ -78,28 +78,6 @@ namespace FT891.Demo
                 await Task.Delay(90).ConfigureAwait(false);
             }
             Console.ReadKey(true);
-        }
-
-        /// <summary>Draw a row of intensities, grouping equal-colour runs to keep it cheap.</summary>
-        private static void RenderRow(int x0, int y, double[] vals)
-        {
-            if (y < 0 || y >= Ui.Height) return;
-            try { Console.SetCursorPosition(x0, y); } catch { return; }
-            ConsoleColor savedFg = Console.ForegroundColor, savedBg = Console.BackgroundColor;
-            Console.BackgroundColor = ConsoleColor.Black;
-
-            int i = 0;
-            while (i < vals.Length)
-            {
-                ConsoleColor c = Ui.HeatColor(vals[i]);
-                int j = i;
-                while (j < vals.Length && Ui.HeatColor(vals[j]) == c) j++;
-                Console.ForegroundColor = c;
-                Console.Write(new string('█', j - i));
-                i = j;
-            }
-            Console.ForegroundColor = savedFg;
-            Console.BackgroundColor = savedBg;
         }
 
         private static string NearestLabel(BandModel band, long hz)

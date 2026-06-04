@@ -23,8 +23,8 @@ and a Morse encode→decode round-trip):
 dotnet run --project FT891.Demo -- --selftest
 ```
 
-Feed the CW beacon your own text (looped). Without this it transmits a built-in
-excerpt:
+Feed the CW beacon your own text (looped). By default it transmits the bundled
+Clarke & Dawe script (`Resources/clarke_dawe_the_inertia_inquiry.md`, embedded):
 
 ```bash
 dotnet run --project FT891.Demo -- --cw-source "C:\path\to\some.md"
@@ -56,7 +56,12 @@ S-meter rise and fall with the keying (all over CAT). The screen is split down t
 middle: **right** shows the raw decode exactly as keyed (prosigns, abbreviations
 and all), **left** shows the same with the CW shorthand expanded into plain English
 (`CQ DE … 73 K` → `calling any station this is … best regards over`). The beacon's
-source text is the built-in excerpt, or whatever you pass to `--cw-source`.
+source text is the bundled Clarke & Dawe script, or whatever you pass to `--cw-source`.
+
+**5 · Spectrum heatmap** — sweeps the whole band as fast as CAT allows (tune, read
+S-meter, repeat) and stacks each sweep into a scrolling heatmap: frequency across,
+time down, colour = strength, with a max-hold persistence line on top. Built
+entirely from real CAT reads — what you'd get pointing a scanner at the band.
 
 ---
 

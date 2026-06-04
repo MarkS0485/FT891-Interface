@@ -86,5 +86,31 @@ namespace FT891.Demo
         {
             try { Console.Clear(); } catch { /* redirected output */ }
         }
+
+        /// <summary>
+        /// Draw a row of intensities (0..1) as a heat-coloured bar of solid blocks,
+        /// grouping equal-colour runs so it stays cheap. Used by the waterfall and
+        /// the heatmap.
+        /// </summary>
+        public static void RenderRow(int x0, int y, double[] vals)
+        {
+            if (y < 0 || y >= Height) return;
+            try { Console.SetCursorPosition(x0, y); } catch { return; }
+            ConsoleColor savedFg = Console.ForegroundColor, savedBg = Console.BackgroundColor;
+            Console.BackgroundColor = ConsoleColor.Black;
+
+            int i = 0;
+            while (i < vals.Length && x0 + i < Width)
+            {
+                ConsoleColor c = HeatColor(vals[i]);
+                int j = i;
+                while (j < vals.Length && x0 + j < Width && HeatColor(vals[j]) == c) j++;
+                Console.ForegroundColor = c;
+                Console.Write(new string('█', j - i));
+                i = j;
+            }
+            Console.ForegroundColor = savedFg;
+            Console.BackgroundColor = savedBg;
+        }
     }
 }
