@@ -43,6 +43,35 @@ interface in the framework you're comfortable with should help.
 
 ---
 
+## Why an interface?
+
+There's a tempting way to build a rig-control layer: one big handler that works
+out each command at runtime — parse, branch, cast, dispatch — with the
+abstraction tucked *underneath* the work. It's a thing of beauty for version one.
+Then you add commands. Every new one makes the handler heavier, because the
+cleverness runs on *every call*, and the design fights you each time you try to
+expand it. You make progress, but the longest way round.
+
+The whole problem collapses on a single observation:
+
+> **For CAT, the length of every reply is known in advance.**
+
+Once that's true, you don't need a handler that figures things out on the fly —
+you need a *table* and one read loop that trusts it. The cleverness moves to one
+place, up front:
+
+- **`CatSpec`** — every command mapped to its exact reply length.
+- **`CatSerialEngine.TransceiveAsync`** — write the frame, read *exactly* that
+  many bytes back. One method; the only I/O in the system.
+- **`FT891Cat`** — every command is then a one-liner: build a frame, slice the
+  value out of a fixed-width reply.
+
+Adding a command becomes a single table entry plus a single line — not surgery.
+The abstraction sits *in front of* the work instead of beneath it, so the cost is
+paid once instead of on every call. That's the whole trick; everything else is glue.
+
+---
+
 ## The three projects
 
 | Project | Type | What it is | Docs |
