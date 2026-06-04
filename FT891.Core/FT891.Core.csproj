@@ -9,9 +9,30 @@
     <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
 
+  <!-- NuGet package metadata. Version is the local-pack default; the publish
+       workflow overrides it with the GitHub Release tag (e.g. v1.2.0 -> 1.2.0).
+       Symbols are embedded in the DLL because GitHub Packages has no symbol
+       server, so a separate .snupkg would be pointless. -->
+  <PropertyGroup>
+    <PackageId>FT891.Core</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>MarkS0485</Authors>
+    <Description>A .NET client for the Yaesu FT-891 transceiver's CAT serial protocol: a count-driven I/O engine, a serial-or-TCP transport abstraction, and an async command interface (ICatInterface / FT891Cat).</Description>
+    <PackageTags>yaesu;ft-891;ft891;cat;hamradio;amateur-radio;transceiver;serial;rs232</PackageTags>
+    <RepositoryUrl>https://github.com/MarkS0485/FT891-Interface</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/MarkS0485/FT891-Interface</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

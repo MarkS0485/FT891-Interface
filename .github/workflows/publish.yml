@@ -1,0 +1,65 @@
+name: Publish package
+
+# Packs FT891.Core and pushes it to THIS repository's GitHub Packages NuGet feed.
+#
+# No NuGet.org account and no manually-created secret are needed: GitHub Actions
+# hands every run a built-in GITHUB_TOKEN, and the `packages: write` permission
+# below lets that token push to the feed. The feed URL is derived from the repo
+# owner, so nothing here is hard-coded to a particular fork.
+#
+# Triggers:
+#   * Publishing a GitHub Release  -> the release tag becomes the package version
+#                                     (tag `v1.2.0` publishes version 1.2.0).
+#   * The "Run workflow" button     -> you type the version in by hand.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version to publish (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: read
+  packages: write   # lets the built-in GITHUB_TOKEN push to GitHub Packages
+
+jobs:
+  publish:
+    name: Pack & push (GitHub Packages)
+    runs-on: windows-latest   # matches the CI job; net48 builds fine here
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'   # builds net48 via Microsoft.NETFramework.ReferenceAssemblies
+
+      # On a release we take the tag (stripping a leading "v"); on a manual run
+      # we take the typed-in input. Either way the result lands in steps.version.
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'release') {
+            $v = '${{ github.event.release.tag_name }}' -replace '^v', ''
+          } else {
+            $v = '${{ github.event.inputs.version }}'
+          }
+          "value=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Publishing FT891.Core version $v"
+
+      - name: Pack
+        run: dotnet pack FT891.Core/FT891.Core.csproj -c Release -p:Version=${{ steps.version.outputs.value }} -o artifacts
+
+      # Push the URL directly with GITHUB_TOKEN as the API key. --skip-duplicate
+      # means re-running for an already-published version is a no-op, not a failure.
+      - name: Push to GitHub Packages
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          --api-key ${{ secrets.GITHUB_TOKEN }}
+          --skip-duplicate
