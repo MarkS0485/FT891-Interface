@@ -166,6 +166,7 @@ namespace FT891.Demo
             Console.WriteLine($"CW beacon on {beacon.FrequencyHz / 1e6:F4} MHz at {beacon.Wpm} WPM.");
             string decoded = MorseDecoder.DecodeTimeline(
                 MorseCode.ToKeyTimeline(beacon.SourceText, beacon.Wpm), MorseCode.UnitMs(beacon.Wpm));
+            Console.WriteLine("  RAW MORSE  : " + Trunc(MorseOf("DE NESO ES 73 K", beacon.Wpm), 72));
             Console.WriteLine("  RAW decode : " + Trunc(decoded, 72));
             Console.WriteLine("  READABLE   : " + Trunc(MorseAbbreviations.Expand(decoded), 72));
             bool exact = decoded == beacon.SourceText;
@@ -177,6 +178,22 @@ namespace FT891.Demo
         }
 
         private static string Trunc(string s, int max) => s.Length <= max ? s : s.Substring(0, max - 1) + "…";
+
+        /// <summary>Decode <paramref name="text"/>'s own keyed timeline and return the raw dits/dahs view.</summary>
+        private static string MorseOf(string text, int wpm)
+        {
+            double u = MorseCode.UnitMs(wpm);
+            var dec = new MorseDecoder(u);
+            long t = 0;
+            foreach (KeySegment seg in MorseCode.ToKeyTimeline(MorseCode.Sanitize(text), wpm))
+            {
+                long end = t + seg.DurationMs;
+                while (t < end) { dec.Sample(seg.KeyDown, t); t += (long)Math.Max(1, u / 8); }
+            }
+            for (int i = 0; i < 16; i++) { dec.Sample(false, t); t += (long)u; }
+            dec.Flush();
+            return dec.Code.Trim();
+        }
 
         private static void PrintSpectrum(BandModel band, long center, long span, int cols, int tick = 0)
         {

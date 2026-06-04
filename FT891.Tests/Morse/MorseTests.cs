@@ -1,3 +1,4 @@
+using System;
 using FT891.Simulator.Morse;
 using Xunit;
 
@@ -51,6 +52,26 @@ namespace FT891.Tests.Morse
             for (int i = 0; i < 16; i++) { dec.Sample(false, t); t += (long)u; }
             dec.Flush();
             Assert.Equal("PARIS DE NESO", dec.Text.TrimEnd());
+        }
+
+        [Fact]
+        public void Decoder_exposes_raw_morse_symbols_with_letters()
+        {
+            double u = MorseCode.UnitMs(20);
+            var dec = new MorseDecoder(u);
+            long t = 0;
+            foreach (KeySegment seg in MorseCode.ToKeyTimeline("SOS DE", 20))
+            {
+                long end = t + seg.DurationMs;
+                while (t < end) { dec.Sample(seg.KeyDown, t); t += (long)Math.Max(1, u / 8); }
+            }
+            for (int i = 0; i < 16; i++) { dec.Sample(false, t); t += (long)u; }
+            dec.Flush();
+
+            Assert.Equal("SOS DE", dec.Text.TrimEnd());
+            // Streaming leaves a trailing word separator; trim it for the comparison.
+            string code = dec.Code.Trim().TrimEnd('/').Trim();
+            Assert.Equal("...(S) ---(O) ...(S) / -..(D) .(E)", code);
         }
 
         [Fact]

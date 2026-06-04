@@ -19,6 +19,7 @@ namespace FT891.Simulator.Morse
         private readonly double _u;
         private readonly StringBuilder _symbol = new StringBuilder(8);
         private readonly StringBuilder _out = new StringBuilder();
+        private readonly StringBuilder _code = new StringBuilder();
 
         private bool _init;
         private bool _state;     // current key state
@@ -28,7 +29,11 @@ namespace FT891.Simulator.Morse
 
         public MorseDecoder(double unitMs) => _u = Math.Max(1.0, unitMs);
 
+        /// <summary>The decoded characters, e.g. "HELLO WORLD".</summary>
         public string Text => _out.ToString();
+
+        /// <summary>The raw Morse with each letter's pattern, e.g. "....(H) .(E) … / .--(W) …".</summary>
+        public string Code => _code.ToString();
 
         /// <summary>Sample the key state at time <paramref name="nowMs"/> (a monotonic clock in ms).</summary>
         public void Sample(bool keyOn, long nowMs)
@@ -60,14 +65,21 @@ namespace FT891.Simulator.Morse
         private void FlushLetter()
         {
             if (_symbol.Length == 0) return;
-            char c = MorseCode.CharOf(_symbol.ToString());
-            _out.Append(c == '\0' ? '?' : c);
+            string pattern = _symbol.ToString();
+            char c = MorseCode.CharOf(pattern);
+            char ch = c == '\0' ? '?' : c;
+
+            _out.Append(ch);
+            if (_code.Length > 0) _code.Append(' ');
+            _code.Append(pattern).Append('(').Append(ch).Append(')');
+
             _symbol.Clear();
         }
 
         private void AppendSpace()
         {
             if (_out.Length > 0 && _out[_out.Length - 1] != ' ') _out.Append(' ');
+            if (_code.Length > 0 && _code[_code.Length - 1] != '/') _code.Append(" /");
         }
 
         /// <summary>

@@ -46,14 +46,16 @@ namespace FT891.Demo
                 if (render.ElapsedMilliseconds >= 100)
                 {
                     render.Restart();
-                    string raw = dec.Text;
-                    if (raw.Length > 4000) raw = raw.Substring(raw.Length - 4000);
-                    string readable = MorseAbbreviations.Expand(raw);
+                    string text = dec.Text;
+                    if (text.Length > 4000) text = text.Substring(text.Length - 4000);
+                    string code = dec.Code;
+                    if (code.Length > 8000) code = code.Substring(code.Length - 8000);
+                    string readable = MorseAbbreviations.Expand(text);
 
                     Ui.WriteAt(2, 4, keyDown ? "● KEY  " : "○ key  ", keyDown ? ConsoleColor.Yellow : ConsoleColor.DarkGray);
 
                     string[] left = WrapTail(readable, leftW, colH);
-                    string[] right = WrapTail(raw, rightW, colH);
+                    string[] right = WrapTail(code, rightW, colH);
                     for (int i = 0; i < colH; i++)
                     {
                         Ui.WriteAt(2, top + i, left[i].PadRight(leftW), ConsoleColor.Green);
@@ -71,7 +73,7 @@ namespace FT891.Demo
                        ConsoleColor.DarkGray);
 
             Ui.WriteAt(2, 5, "READABLE  (shorthand expanded)", ConsoleColor.DarkGreen);
-            Ui.WriteAt(midX + 2, 5, "RAW  (as keyed)", ConsoleColor.DarkGray);
+            Ui.WriteAt(midX + 2, 5, "RAW  (dits/dahs + letters)", ConsoleColor.DarkGray);
             for (int i = -1; i < colH; i++) Ui.WriteAt(midX, top + i, "│", ConsoleColor.DarkCyan);
 
             Ui.WriteAt(2, Ui.Height - 1, "Esc back", ConsoleColor.DarkGray);
