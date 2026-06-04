@@ -79,12 +79,13 @@ paid once instead of on every call. That's the whole trick; everything else is g
 
 ---
 
-## The three projects
+## The projects
 
 | Project | Type | What it is | Docs |
 |---|---|---|---|
 | **FT891.Core** | Class library | The CAT client, protocol engine, command table, and transport abstraction. | [FT891.Core/README.md](FT891.Core/README.md) |
 | **FT891.Simulator** | Console app | A virtual FT-891 that listens on TCP and behaves like the real radio (validates frames, holds state, answers reads, drops junk). | [FT891.Simulator/README.md](FT891.Simulator/README.md) |
+| **FT891.Demo** | Console app | A keyboard-driven playground — live front panel, band scanner, and a spectrum/waterfall — driving the virtual radio over CAT. | [FT891.Demo/README.md](FT891.Demo/README.md) |
 | **FT891.Tests** | xUnit tests | Spec checks, protocol-format spot-checks, and full loopback round-trips against the in-process simulator. | [FT891.Tests/README.md](FT891.Tests/README.md) |
 
 ---
