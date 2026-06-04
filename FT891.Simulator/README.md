@@ -130,4 +130,35 @@ server.Stop();   // also via Dispose()
 
 ---
 
+## A virtual band, and a CW beacon
+
+By default the S-meter reads a static value. Set `SimulatorServer.SignalSource`
+(a `Func<long,int>` mapping the tuned VFO-A frequency to an S-meter level 0–255)
+and the meter follows it instead — so a client can tune around and actually find
+signals. `BY` (busy) then derives from `BusyThreshold`. It's opt-in: leave it null
+and nothing changes.
+
+```csharp
+server.SignalSource = hz => (Math.Abs(hz - 14_060_000) < 500) ? 200 : 10; // a signal on 14.060
+```
+
+The [`Morse`](Morse/) namespace builds on this to *transmit* CW:
+
+| Type | What it does |
+|---|---|
+| `MorseCode` | International Morse tables; sanitise text, encode to a keyed timeline, decode patterns. |
+| `MorseDecoder` | Real-time decoder — feed it key on/off samples (e.g. from the S-meter), get text. |
+| `MorseAbbreviations` | Expand Q-codes / prosigns / operating shorthand into plain English. |
+| `CwBeacon` | Keys a block of text into Morse on a loop; plug its `SignalAt` into `SignalSource` and the S-meter on that frequency rises and falls with the keying. |
+
+```csharp
+var beacon = new CwBeacon(14_058_000, "CQ DE M0XYZ ES 73 K", wpm: 16);
+server.SignalSource = hz => beacon.SignalAt(hz, Environment.TickCount);
+// A client tuned to 14.058 now reads decodable CW on its S-meter.
+```
+
+`FT891.Demo`'s Morse screen is the receiver for exactly this.
+
+---
+
 *READMEs written by Claude Code Opus 4.8m Context - From CodeBase - TSGBMPPT*

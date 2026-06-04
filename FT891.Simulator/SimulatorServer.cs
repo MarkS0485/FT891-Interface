@@ -46,6 +46,19 @@ namespace FT891.Simulator
 
         public RadioState State => _state;
 
+        /// <summary>
+        /// Optional virtual "band": given the tuned VFO-A frequency in Hz, return an
+        /// S-meter reading (0..255). When set, SM and BY reads reflect it instead of
+        /// the static <see cref="RadioState.SMeterRaw"/>/<see cref="RadioState.Busy"/>,
+        /// so a client can tune around and actually find signals — which is what the
+        /// FT891.Demo scanner and waterfall use. Null (the default) keeps the plain
+        /// static behaviour, so nothing else changes.
+        /// </summary>
+        public Func<long, int> SignalSource { get; set; }
+
+        /// <summary>S-meter level (0..255) at or above which a channel reports busy (BY1;).</summary>
+        public int BusyThreshold { get; set; } = 64;
+
         public void Start()
         {
             _cts = new CancellationTokenSource();
@@ -246,9 +259,9 @@ namespace FT891.Simulator
                 case "CN": return $"CN0{s.CtcssNumber:D2};";
                 case "OS": return $"OS{s.Offset:D9};";
                 case "SC": return $"SC{(int)s.Scan};";
-                case "SM": return $"SM0{s.SMeterRaw:D4};";
+                case "SM": return $"SM0{Signal(s):D4};";
                 case "RM": return $"RM{request[2]}{s.MeterValue:D3};";
-                case "BY": return $"BY{B(s.Busy)};";
+                case "BY": return $"BY{B(SignalSource != null ? Signal(s) >= BusyThreshold : s.Busy)};";
                 case "IF": return BuildIf(s);
                 case "ID": return "ID0650;";
                 case "OI": return BuildOi(s);
@@ -267,6 +280,9 @@ namespace FT891.Simulator
                     return s.Raw.TryGetValue(prefix, out string raw) ? raw : $"{prefix}0;";
             }
         }
+
+        private int Signal(RadioState s)
+            => SignalSource != null ? Math.Max(0, Math.Min(9999, SignalSource(s.VfoAHz))) : s.SMeterRaw;
 
         private static string Sign(int v) => v >= 0 ? "+" : "-";
         private static string Slot(RadioState s, int slot) => (slot >= 1 && slot <= 5) ? s.KeyerMemory[slot - 1] : "";
