@@ -1,3 +1,10 @@
+[![CI](https://github.com/MarkS0485/FT891-Interface/actions/workflows/ci.yml/badge.svg)](https://github.com/MarkS0485/FT891-Interface/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/MarkS0485/FT891-Interface/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/MarkS0485/FT891-Interface/actions/workflows/github-code-scanning/codeql)
+[![Dependabot Updates](https://github.com/MarkS0485/FT891-Interface/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/MarkS0485/FT891-Interface/actions/workflows/dependabot/dependabot-updates)
+[![Publish packages](https://github.com/MarkS0485/FT891-Interface/actions/workflows/publish.yml/badge.svg)](https://github.com/MarkS0485/FT891-Interface/actions/workflows/publish.yml)
+
+
+
 # FT891-Interface
 
 A **.NET Framework 4.8** solution for talking to the **Yaesu FT-891** HF/50 MHz
