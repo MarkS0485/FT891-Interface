@@ -1,11 +1,47 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+# Dependabot — tuned aggressive: checks DAILY, allows every update type
+# (including majors), and lifts the open-PR cap so nothing is held back.
+# CI (build + the xUnit suite on net48) runs on each PR, so any update that
+# breaks the net48 build shows up red before you merge it.
+#
+# Ecosystems covered:
+#   * nuget          — the PackageReferences across all three projects,
+#                      discovered via FT891.sln at the repo root.
+#   * github-actions — the action versions pinned in .github/workflows/*.
+#
+# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 version: 2
 updates:
-  - package-ecosystem: "" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  # ----------------------------------------------------------------- NuGet ---
+  - package-ecosystem: "nuget"
+    directory: "/"                  # FT891.sln here covers Core / Simulator / Tests
     schedule:
-      interval: "weekly"
+      interval: "daily"             # the most frequent schedule Dependabot offers
+    open-pull-requests-limit: 20    # default is 5 — don't throttle updates
+    # Deliberately NO `ignore` rules: major bumps are included. Some majors may
+    # drop net48 support; CI flags those PRs red rather than letting them merge blind.
+    groups:
+      nuget-minor-and-patch:        # batch the low-risk bumps into a single PR
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # Majors are intentionally left ungrouped, so each arrives as its own PR you
+    # can merge or close independently.
+    labels: ["dependencies", "nuget"]
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+    assignees: ["MarkS0485"]
+
+  # -------------------------------------------------------- GitHub Actions ---
+  - package-ecosystem: "github-actions"
+    directory: "/"                  # scans .github/workflows/
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 20
+    groups:
+      github-actions-all:           # checkout, setup-dotnet, … all in one PR
+        patterns: ["*"]
+    labels: ["dependencies", "github-actions"]
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    assignees: ["MarkS0485"]
