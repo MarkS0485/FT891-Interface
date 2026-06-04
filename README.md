@@ -1,0 +1,164 @@
+# FT891-Interface
+
+A **.NET Framework 4.8** solution for talking to the **Yaesu FT-891** HF/50 MHz
+transceiver over its **CAT** (Computer Aided Transceiver) serial protocol —
+plus a **virtual radio simulator** you can develop and test against without any
+hardware, and a full **xUnit** test suite.
+
+The whole stack is built around one idea: **the response length of every CAT
+command is known in advance**, so the engine reads an *exact byte count* instead
+of scanning for a delimiter. That single table (`CatSpec`) is the only place that
+encodes per-command knowledge — everything else is thin glue on top of it.
+
+---
+
+## The three projects
+
+| Project | Type | What it is | Docs |
+|---|---|---|---|
+| **FT891.Core** | Class library | The CAT client, protocol engine, command table, and transport abstraction. | [FT891.Core/README.md](FT891.Core/README.md) |
+| **FT891.Simulator** | Console app | A virtual FT-891 that listens on TCP and behaves like the real radio (validates frames, holds state, answers reads, drops junk). | [FT891.Simulator/README.md](FT891.Simulator/README.md) |
+| **FT891.Tests** | xUnit tests | Spec checks, protocol-format spot-checks, and full loopback round-trips against the in-process simulator. | [FT891.Tests/README.md](FT891.Tests/README.md) |
+
+---
+
+## Architecture
+
+```
+            ┌──────────────────────────────────────────────┐
+            │                Your application               │
+            └───────────────────────┬──────────────────────┘
+                                     │  ICatInterface  (async API)
+                          ┌──────────▼──────────┐
+                          │       FT891Cat       │  builds + parses CAT frames
+                          └──────────┬──────────┘   (every method a one-liner)
+                                     │  TransceiveAsync(command, expectedBytes)
+                          ┌──────────▼──────────┐
+                          │    CatSerialEngine   │  count-driven I/O, one lock
+                          └──────────┬──────────┘
+                                     │  ICatTransport
+                   ┌─────────────────┴─────────────────┐
+        ┌──────────▼───────────┐            ┌───────────▼──────────┐
+        │  SerialPortTransport  │            │     TcpCatTransport   │
+        │      (real radio)     │            │  (simulator / tests)  │
+        └──────────┬───────────┘            └───────────┬──────────┘
+                   │ RS-232 / USB (8-N-2)                │ TCP loopback
+        ┌──────────▼───────────┐            ┌───────────▼──────────┐
+        │      Yaesu FT-891     │            │    FT891.Simulator    │
+        └──────────────────────┘            └──────────────────────┘
+```
+
+Because the client only depends on `ICatTransport`, the *same* `FT891Cat` code
+drives a physical radio over a serial port **or** the simulator over a TCP
+socket — which is exactly what the integration tests exploit.
+
+---
+
+## The CAT protocol in 30 seconds
+
+* Frames are plain **ASCII**, terminated by a semicolon `;`.
+* A frame starts with a **2-letter uppercase command** followed by optional parameters.
+* **Read** a value with the short form, **set** it with the long form:
+
+| Intent | Frame sent | Reply |
+|---|---|---|
+| Read VFO-A | `FA;` | `FA014250000;` |
+| Set VFO-A to 14.250 MHz | `FA014250000;` | *(none)* |
+| Read mode | `MD0;` | `MD02;` (2 = USB) |
+| Set mode to CW | `MD03;` | *(none)* |
+
+A real radio silently ignores anything malformed — and so does the simulator.
+
+---
+
+## Quick start
+
+### Against a real radio
+
+```csharp
+using FT891.Core;
+
+using var radio = new FT891Cat("COM3");   // 38400 baud, 8-N-2, 2000 ms timeout
+radio.Connect();
+
+await radio.SetVfoAFrequencyAsync(14_250_000);
+await radio.SetModeAsync(OperatingMode.USB);
+
+long  hz   = await radio.GetVfoAFrequencyAsync();   // 14250000
+var   mode = await radio.GetModeAsync();            // OperatingMode.USB
+```
+
+### Against the simulator (no hardware)
+
+```bash
+# Terminal 1 — start the virtual radio
+dotnet run --project FT891.Simulator -- 4000
+```
+
+```csharp
+// Terminal 2 — your app
+using FT891.Core;
+
+using var radio = new FT891Cat(new TcpCatTransport("127.0.0.1", 4000));
+radio.Connect();
+
+await radio.SetTxPowerAsync(25);
+int watts = await radio.GetTxPowerAsync();          // 25
+```
+
+---
+
+## Build & test
+
+Requires the **.NET SDK** on Windows with **.NET Framework 4.8** targeting
+support. (The projects are SDK-style and pull in
+`Microsoft.NETFramework.ReferenceAssemblies`, so `dotnet build` works without a
+full Visual Studio install.)
+
+```bash
+dotnet build FT891.sln          # builds all three projects
+dotnet test  FT891.sln          # 62 tests, all green
+```
+
+---
+
+## Repository layout
+
+```
+FT891.sln
+├── FT891.Core/                 class library
+│   ├── Enums/                  OperatingMode, AgcMode, MeterType, …
+│   ├── Models/                 RadioInfo, MeterReading (records)
+│   ├── Protocol/               CatSpec, CatSerialEngine, FT891Cat, transports
+│   ├── Interface/              ICatInterface
+│   └── Properties/             IsExternalInit polyfill (records on net48)
+├── FT891.Simulator/            console app
+│   ├── RadioState.cs           the virtual radio's complete state
+│   ├── SimulatorServer.cs      TCP listener + validate/dispatch/log
+│   └── Program.cs              entry point (port arg, default 4000)
+├── FT891.Tests/                xUnit
+│   ├── CatSpecTests.cs
+│   ├── ProtocolFormatTests.cs
+│   ├── SimulatorIntegrationTests.cs
+│   └── CapturingTransport.cs   in-memory ICatTransport for format tests
+└── FT891Cat.cs                 original single-file source (kept for reference)
+```
+
+---
+
+## Notable design points
+
+* **One method, byte-count driven.** `CatSerialEngine.TransceiveAsync` is the
+  only place that does I/O. It looks up the expected reply length in `CatSpec`
+  and reads exactly that many bytes — no fragile delimiter scanning.
+* **`CatSpec` is the single source of truth.** 58 commands, each mapped to its
+  exact reply length (prefix + payload + `;`). The lengths were reconciled
+  against the actual frame formats so the count-driven reader always lines up.
+* **Transport abstraction.** `ICatTransport` (serial **or** TCP) is what makes
+  the radio testable over loopback.
+* **net48 without compromise.** Modern C# (records, target-typed `new`) compiles
+  on .NET Framework 4.8 via a tiny `IsExternalInit` shim and a couple of helpers.
+
+---
+
+*READMEs written by Claude Code Opus 4.8m Context - From CodeBase - TSGBMPPT*
