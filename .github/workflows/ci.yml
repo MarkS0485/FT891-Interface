@@ -27,9 +27,9 @@ jobs:
     name: Build & test (net48)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Set up .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'   # any recent SDK builds net48 via the
                                     # Microsoft.NETFramework.ReferenceAssemblies package
