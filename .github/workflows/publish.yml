@@ -32,10 +32,10 @@ jobs:
     name: Pack & push (GitHub Packages)
     runs-on: windows-latest   # matches the CI job; net48 builds fine here
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Set up .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'   # builds net48 via Microsoft.NETFramework.ReferenceAssemblies
 
