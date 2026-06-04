@@ -221,4 +221,12 @@ FT891.sln
 
 ---
 
+## License
+
+Released under the **GNU General Public License v3.0 (or later)** — see
+[LICENSE](LICENSE). You're free to use, study, share, and modify it; works that
+build on it should be shared under the same license.
+
+---
+
 *READMEs written by Claude Code Opus 4.8m Context - From CodeBase - TSGBMPPT*
