@@ -16,10 +16,18 @@ library call** — there's no hardware and no faked control path.
 dotnet run --project FT891.Demo
 ```
 
-Non-interactive smoke test (prints the band plan, a CAT scan, and a text waterfall):
+Non-interactive smoke test (prints the band plan, a CAT scan, a text waterfall,
+and a Morse encode→decode round-trip):
 
 ```bash
 dotnet run --project FT891.Demo -- --selftest
+```
+
+Feed the CW beacon your own text (looped). Without this it transmits a built-in
+excerpt:
+
+```bash
+dotnet run --project FT891.Demo -- --cw-source "C:\path\to\some.md"
 ```
 
 ---
@@ -42,6 +50,13 @@ frequency.
 **3 · Listen + waterfall** — a live spectrum across the tuned frequency ±12 kHz
 with a scrolling waterfall underneath: the familiar SDR view, in the console.
 Signals pulse on and off like real traffic.
+
+**4 · Morse decoder** — tunes to the CW beacon and decodes it live by watching the
+S-meter rise and fall with the keying (all over CAT). The screen is split down the
+middle: **right** shows the raw decode exactly as keyed (prosigns, abbreviations
+and all), **left** shows the same with the CW shorthand expanded into plain English
+(`CQ DE … 73 K` → `calling any station this is … best regards over`). The beacon's
+source text is the built-in excerpt, or whatever you pass to `--cw-source`.
 
 ---
 
