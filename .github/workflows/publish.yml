@@ -1,6 +1,7 @@
-name: Publish package
+name: Publish packages
 
-# Packs FT891.Core and pushes it to THIS repository's GitHub Packages NuGet feed.
+# Packs FT891.Core + FT891.Simulator and pushes them to THIS repository's
+# GitHub Packages NuGet feed.
 #
 # No NuGet.org account and no manually-created secret are needed: GitHub Actions
 # hands every run a built-in GITHUB_TOKEN, and the `packages: write` permission
@@ -52,8 +53,13 @@ jobs:
           "value=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "Publishing FT891.Core version $v"
 
+      # Both library projects are published; FT891.Tests sets IsPackable=false
+      # so it is never packed. The Simulator stays an Exe (still runnable) but is
+      # packed too, so its SimulatorServer can be referenced in-process.
       - name: Pack
-        run: dotnet pack FT891.Core/FT891.Core.csproj -c Release -p:Version=${{ steps.version.outputs.value }} -o artifacts
+        run: |
+          dotnet pack FT891.Core/FT891.Core.csproj -c Release -p:Version=${{ steps.version.outputs.value }} -o artifacts
+          dotnet pack FT891.Simulator/FT891.Simulator.csproj -c Release -p:Version=${{ steps.version.outputs.value }} -o artifacts
 
       # Push the URL directly with GITHUB_TOKEN as the API key. --skip-duplicate
       # means re-running for an already-published version is a no-op, not a failure.

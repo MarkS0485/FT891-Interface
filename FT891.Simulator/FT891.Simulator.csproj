@@ -9,12 +9,33 @@
     <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
 
+  <!-- NuGet package metadata, mirroring FT891.Core. Stays an Exe so it still
+       runs standalone (dotnet run / the .exe), but is also packed so consumers
+       can reference SimulatorServer and host a virtual radio in-process. The
+       ProjectReference below becomes a package dependency on FT891.Core. -->
+  <PropertyGroup>
+    <PackageId>FT891.Simulator</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>MarkS0485</Authors>
+    <Description>A virtual Yaesu FT-891 transceiver over TCP for developing and testing CAT clients without hardware. Embed SimulatorServer in-process (as FT891.Tests does) or run it standalone.</Description>
+    <PackageTags>yaesu;ft-891;ft891;cat;hamradio;simulator;virtual-radio;testing;tcp</PackageTags>
+    <RepositoryUrl>https://github.com/MarkS0485/FT891-Interface</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/MarkS0485/FT891-Interface</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FT891.Core\FT891.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
