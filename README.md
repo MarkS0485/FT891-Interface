@@ -177,7 +177,7 @@ full Visual Studio install.)
 
 ```bash
 dotnet build FT891.sln          # builds all three projects
-dotnet test  FT891.sln          # 62 tests, all green
+dotnet test  FT891.sln          # 132 tests, all green
 ```
 
 ---

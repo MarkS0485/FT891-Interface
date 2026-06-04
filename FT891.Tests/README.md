@@ -1,6 +1,6 @@
 # FT891.Tests
 
-The test suite for the solution — **62 xUnit tests**, all green. It checks the
+The test suite for the solution — **132 xUnit tests**, all green. It checks the
 command table, spot-checks the exact bytes the client puts on the wire, and runs
 full set/get round-trips against the [simulator](../FT891.Simulator/README.md)
 over a real TCP loopback socket.
@@ -22,7 +22,7 @@ dotnet test FT891.Tests/FT891.Tests.csproj
 Expected:
 
 ```
-Passed!  - Failed: 0, Passed: 62, Skipped: 0, Total: 62
+Passed!  - Failed: 0, Passed: 132, Skipped: 0, Total: 132
 ```
 
 ---
@@ -54,6 +54,34 @@ Spot-checks include:
 * keyer memory padded to a 54-byte frame;
 * read **queries** are well-formed and replies parse back (`MD0;`→mode, `FA;`→Hz).
 
+### `ProtocolParseTests.cs` — reply parsing
+
+The inverse of the format tests. Each test enqueues a canned reply of exactly the
+`CatSpec` length on the capturing transport, calls a getter, and asserts **both
+the outbound query and the parsed value**. Covers every parse shape:
+
+* plain and selector-offset integers (`FB`→Hz, `PC`→W, `AG0`→level, `SM0`→S-meter);
+* booleans at index `[2]` and `[3]` (`ST`, `PA`, `PS`, `BY`, `LK`);
+* enums incl. the hex mode digit (`MD`, `GT`, `SC`, `BI`);
+* sign+magnitude (`IS` IF-shift, `CF` clarifier) and packed tuples (`BP`, `CO`, `PL`);
+* the 34-byte `IF` status record and the 28-byte `MR` memory block;
+* strings (`ID`, trimmed keyer memory) and `RM` meter readings.
+
+### `ClampingTests.cs` — range limiting
+
+Confirms each setter clamps to the radio's documented limits (via `Num.Clamp`) and
+pads to the right field width: key speed 4–60, NR 1–15, NB 1–10, AF 0–255, VOX
+0–100, break-in delay 1–2500, CTCSS 0–49, speech levels 0–100, manual-notch
+1–3200, keyer-memory slot 1–5 with 50-char message truncation, plus the `MW`
+memory-write frame.
+
+### `CatSpecConsistencyTests.cs` — the count-driven invariant
+
+Pins that each declared `CatSpec.ResponseLength` equals the real frame width the
+client builds/parses — including the five lengths the
+[Core README](../FT891.Core/README.md) notes were corrected (`FA`, `IS`, `CO`,
+`KM`, `IF`).
+
 ### `SimulatorIntegrationTests.cs` — end-to-end over TCP
 
 Each test boots a `SimulatorServer` on an **ephemeral port** (port 0) and
@@ -83,7 +111,10 @@ the client waiting until its read times out — asserted as `TimeoutException`
 | File | Role |
 |---|---|
 | `CatSpecTests.cs` | Command-table integrity. |
+| `CatSpecConsistencyTests.cs` | Declared reply lengths match real frame widths. |
 | `ProtocolFormatTests.cs` | Exact outbound-frame formatting (via capturing transport). |
+| `ProtocolParseTests.cs` | Reply parsing for every getter / parse shape. |
+| `ClampingTests.cs` | Setter range-clamping and field padding. |
 | `SimulatorIntegrationTests.cs` | Full loopback round-trips against the in-process simulator. |
 | `CapturingTransport.cs` | In-memory `ICatTransport` test double. |
 
