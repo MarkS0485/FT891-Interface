@@ -1,12 +1,17 @@
 name: Publish packages
 
-# Packs FT891.Core + FT891.Simulator and pushes them to THIS repository's
-# GitHub Packages NuGet feed.
+# Packs FT891.Core + FT891.Simulator and pushes them to BOTH feeds:
+#   * this repository's GitHub Packages NuGet feed, and
+#   * NuGet.org.
 #
-# No NuGet.org account and no manually-created secret are needed: GitHub Actions
-# hands every run a built-in GITHUB_TOKEN, and the `packages: write` permission
-# below lets that token push to the feed. The feed URL is derived from the repo
-# owner, so nothing here is hard-coded to a particular fork.
+# GitHub Packages needs no manually-created secret: GitHub Actions hands every
+# run a built-in GITHUB_TOKEN, and the `packages: write` permission below lets
+# that token push to the feed. The feed URL is derived from the repo owner, so
+# nothing here is hard-coded to a particular fork.
+#
+# NuGet.org needs the NUGET_API_KEY repository secret (an api key from
+# nuget.org -> API Keys). On a fork without that secret the NuGet.org step is
+# skipped rather than failing, so the GitHub Packages publish still works.
 #
 # Triggers:
 #   * Publishing a GitHub Release  -> the release tag becomes the package version
@@ -29,7 +34,7 @@ permissions:
 
 jobs:
   publish:
-    name: Pack & push (GitHub Packages)
+    name: Pack & push (GitHub Packages + NuGet.org)
     runs-on: windows-latest   # matches the CI job; net48 builds fine here
     steps:
       - uses: actions/checkout@v6
@@ -75,5 +80,19 @@ jobs:
           foreach ($p in $pkgs) {
             Write-Host "Pushing $($p.Name)"
             dotnet nuget push $p.FullName --source $src --api-key $env:GH_TOKEN --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Push to NuGet.org
+        if: ${{ secrets.NUGET_API_KEY != '' }}
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          $pkgs = Get-ChildItem -Path artifacts -Filter *.nupkg
+          if (-not $pkgs) { Write-Error "No .nupkg files found in artifacts/"; exit 1 }
+          foreach ($p in $pkgs) {
+            Write-Host "Pushing $($p.Name) to NuGet.org"
+            dotnet nuget push $p.FullName --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY --skip-duplicate
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
