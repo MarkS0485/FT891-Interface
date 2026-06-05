@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Threading.Tasks;
 
 namespace FT891.Core
@@ -28,6 +29,42 @@ namespace FT891.Core
         public void Connect()    => _engine.Connect();
         public void Disconnect() => _engine.Disconnect();
         public void Dispose()    => _engine.Dispose();
+
+        /// <summary>
+        /// Connects (if needed) and calibrates the inter-command pacing against
+        /// the radio actually on the other end of the wire, instead of the
+        /// one-size-fits-all 10 ms default: fires <paramref name="samples"/>
+        /// timed <c>ID;</c> round-trips with pacing disabled, then sets
+        /// <see cref="InterCommandDelayMs"/> to the average round-trip,
+        /// rounded up, plus 1 ms for smooth operation. Returns the delay it
+        /// settled on. If calibration fails the previous delay is restored.
+        /// </summary>
+        public async Task<int> InitializeLibraryAsync(int samples = 10)
+        {
+            if (!IsConnected) Connect();
+
+            int previous = InterCommandDelayMs;
+            InterCommandDelayMs = 0;                  // measure the radio, not our own pacing
+            try
+            {
+                await Read("ID;");                    // warm-up — not timed
+
+                samples = Math.Max(1, samples);
+                var sw = Stopwatch.StartNew();
+                for (int i = 0; i < samples; i++)
+                    await Read("ID;");
+                sw.Stop();
+
+                double averageMs = sw.Elapsed.TotalMilliseconds / samples;
+                InterCommandDelayMs = (int)Math.Ceiling(averageMs) + 1;
+                return InterCommandDelayMs;
+            }
+            catch
+            {
+                InterCommandDelayMs = previous;
+                throw;
+            }
+        }
 
         // Two private aliases keep every method body razor-thin
         private Task         Set(string cmd)  => _engine.TransceiveAsync(cmd, 0);

@@ -19,6 +19,14 @@ namespace FT891.Core
         /// </summary>
         int InterCommandDelayMs { get; set; }
 
+        /// <summary>
+        /// Connects (if needed) and calibrates <see cref="InterCommandDelayMs"/>
+        /// against the attached radio: times a burst of <c>ID;</c> round-trips
+        /// and sets the delay to the average, rounded up, plus 1 ms for smooth
+        /// operation. Returns the delay it settled on.
+        /// </summary>
+        Task<int> InitializeLibraryAsync(int samples = 10);
+
         Task<long>          GetVfoAFrequencyAsync();
         Task                SetVfoAFrequencyAsync(long hz);
         Task<long>          GetVfoBFrequencyAsync();

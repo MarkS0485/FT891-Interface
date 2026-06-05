@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using FT891.Core;
@@ -41,6 +42,38 @@ namespace FT891.Tests
                 // fire marginally early on coarse timers, hence the slack.
                 Assert.True(sw.ElapsedMilliseconds >= 80,
                     $"3 commands with a 50 ms gap completed in {sw.ElapsedMilliseconds} ms");
+            }
+        }
+
+        [Fact]
+        public async Task InitializeLibrary_calibrates_delay_from_measured_roundtrips()
+        {
+            var transport = new CapturingTransport();
+            using (var cat = new FT891Cat(transport))
+            {
+                for (int i = 0; i < 6; i++)              // warm-up + 5 samples
+                    transport.EnqueueResponse("ID0650;");
+
+                int delay = await cat.InitializeLibraryAsync(samples: 5);
+
+                Assert.True(cat.IsConnected);            // it connects for you
+                Assert.Equal(delay, cat.InterCommandDelayMs);
+                // In-memory round-trips are ~0 ms, so ceil(avg) + 1 lands low.
+                Assert.InRange(delay, 1, 5);
+                Assert.Equal(6, transport.Written.Count);
+            }
+        }
+
+        [Fact]
+        public async Task InitializeLibrary_restores_previous_delay_on_failure()
+        {
+            var transport = new CapturingTransport();
+            using (var cat = new FT891Cat(transport))
+            {
+                cat.InterCommandDelayMs = 42;
+                // No responses enqueued -> the warm-up read times out.
+                await Assert.ThrowsAsync<TimeoutException>(() => cat.InitializeLibraryAsync());
+                Assert.Equal(42, cat.InterCommandDelayMs);
             }
         }
 
