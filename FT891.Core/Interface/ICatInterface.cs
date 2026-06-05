@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace FT891.Core
@@ -26,6 +27,15 @@ namespace FT891.Core
         /// operation. Returns the delay it settled on.
         /// </summary>
         Task<int> InitializeLibraryAsync(int samples = 10);
+
+        /// <summary>
+        /// Runs every read command against the radio and reports one
+        /// <c>(Function, Result)</c> entry each — <c>"PASS"</c> or
+        /// <c>"FAIL — ExceptionType: message"</c> — so the list can be
+        /// iterated to show exactly which calls aren't working. Read-only:
+        /// never keys the transmitter or changes the radio's state.
+        /// </summary>
+        Task<List<(string Function, string Result)>> RunDiagnosticAsync();
 
         Task<long>          GetVfoAFrequencyAsync();
         Task                SetVfoAFrequencyAsync(long hz);

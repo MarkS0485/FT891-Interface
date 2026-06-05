@@ -8,7 +8,7 @@ namespace FT891.Core
     //  Implementation  —  every method is a one-liner parse on top of
     //  the single TransceiveAsync call.  No per-command read loops.
     // -----------------------------------------------------------------
-    public sealed class FT891Cat : ICatInterface
+    public sealed partial class FT891Cat : ICatInterface
     {
         private readonly CatSerialEngine _engine;
 
