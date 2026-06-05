@@ -17,8 +17,27 @@ namespace FT891.Tests
         [Fact]
         public void Delay_defaults_to_10ms()
         {
+            Assert.Equal(10, CatSerialEngine.DefaultInterCommandDelayMs);
             using (var cat = new FT891Cat(new CapturingTransport()))
-                Assert.Equal(10, cat.InterCommandDelayMs);
+                Assert.Equal(CatSerialEngine.DefaultInterCommandDelayMs, cat.InterCommandDelayMs);
+        }
+
+        [Fact]
+        public void Constructor_accepts_a_manual_delay_for_the_edge_cases()
+        {
+            using (var cat = new FT891Cat(new CapturingTransport(), interCommandDelayMs: 25))
+                Assert.Equal(25, cat.InterCommandDelayMs);
+        }
+
+        [Fact]
+        public void Negative_delay_clamps_to_zero()
+        {
+            using (var cat = new FT891Cat(new CapturingTransport(), interCommandDelayMs: -5))
+            {
+                Assert.Equal(0, cat.InterCommandDelayMs);
+                cat.InterCommandDelayMs = -1;
+                Assert.Equal(0, cat.InterCommandDelayMs);
+            }
         }
 
         [Fact]

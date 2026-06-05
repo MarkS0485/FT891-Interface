@@ -14,22 +14,42 @@ namespace FT891.Core
         private readonly ICatTransport _transport;
         private readonly SemaphoreSlim  _lock = new SemaphoreSlim(1, 1);
         private long _lastCommandTimestamp;   // Stopwatch ticks; 0 = no command sent yet
+        private int  _interCommandDelayMs = DefaultInterCommandDelayMs;
+
+        /// <summary>
+        /// The stock inter-command gap — the single place the default lives.
+        /// Pass a different value to any constructor for the edge cases, tune
+        /// <see cref="InterCommandDelayMs"/> at runtime, or let
+        /// FT891Cat.InitializeLibraryAsync() calibrate it against the radio.
+        /// </summary>
+        public const int DefaultInterCommandDelayMs = 10;
 
         /// <summary>
         /// Minimum gap, in milliseconds, enforced between consecutive CAT
         /// commands. The radio is slower than the library: command bursts
         /// (e.g. polling loops) can outrun it and drop or garble replies, so
         /// the engine paces itself by waiting out the remainder of this gap
-        /// before each write. Default 10 ms; set 0 to disable.
+        /// before each write. Default <see cref="DefaultInterCommandDelayMs"/>;
+        /// 0 disables. Negative values clamp to 0.
         /// </summary>
-        public int InterCommandDelayMs { get; set; } = 10;
+        public int InterCommandDelayMs
+        {
+            get => _interCommandDelayMs;
+            set => _interCommandDelayMs = Math.Max(0, value);
+        }
 
         public bool IsConnected => _transport.IsOpen;
 
-        public CatSerialEngine(ICatTransport transport) => _transport = transport;
+        public CatSerialEngine(ICatTransport transport,
+                               int interCommandDelayMs = DefaultInterCommandDelayMs)
+        {
+            _transport = transport;
+            InterCommandDelayMs = interCommandDelayMs;
+        }
 
-        public CatSerialEngine(string portName, int baudRate = 38400, int timeoutMs = 2000)
-            : this(new SerialPortTransport(portName, baudRate, timeoutMs)) { }
+        public CatSerialEngine(string portName, int baudRate = 38400, int timeoutMs = 2000,
+                               int interCommandDelayMs = DefaultInterCommandDelayMs)
+            : this(new SerialPortTransport(portName, baudRate, timeoutMs), interCommandDelayMs) { }
 
         public void Connect()    { if (!_transport.IsOpen) _transport.Open(); }
         public void Disconnect() { if  (_transport.IsOpen) _transport.Close(); }

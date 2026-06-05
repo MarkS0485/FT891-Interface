@@ -233,7 +233,10 @@ FT891.sln
 * **Self-pacing engine.** The library is faster than the radio: command bursts
   (polling loops) can outrun it and trigger races. The engine enforces a
   minimum gap between consecutive commands — `InterCommandDelayMs`, default
-  10 ms, configurable (0 disables).
+  10 ms (0 disables). Configure it three ways: pass it to any constructor for
+  the edge cases (`new FT891Cat("COM8", interCommandDelayMs: 25)`), tune the
+  property at runtime, or call `InitializeLibraryAsync()` to measure the
+  attached radio and set it automatically.
 * **Transport abstraction.** `ICatTransport` (serial **or** TCP) is what makes
   the radio testable over loopback.
 * **net48 without compromise.** Modern C# (records, target-typed `new`) compiles

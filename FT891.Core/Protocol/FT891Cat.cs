@@ -14,11 +14,13 @@ namespace FT891.Core
 
         public FT891Cat(CatSerialEngine engine) => _engine = engine;
 
-        public FT891Cat(ICatTransport transport)
-            : this(new CatSerialEngine(transport)) { }
+        public FT891Cat(ICatTransport transport,
+                        int interCommandDelayMs = CatSerialEngine.DefaultInterCommandDelayMs)
+            : this(new CatSerialEngine(transport, interCommandDelayMs)) { }
 
-        public FT891Cat(string portName, int baudRate = 38400, int timeoutMs = 2000)
-            : this(new CatSerialEngine(portName, baudRate, timeoutMs)) { }
+        public FT891Cat(string portName, int baudRate = 38400, int timeoutMs = 2000,
+                        int interCommandDelayMs = CatSerialEngine.DefaultInterCommandDelayMs)
+            : this(new CatSerialEngine(portName, baudRate, timeoutMs, interCommandDelayMs)) { }
 
         public bool IsConnected  => _engine.IsConnected;
         public int  InterCommandDelayMs
