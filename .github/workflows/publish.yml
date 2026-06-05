@@ -36,6 +36,10 @@ jobs:
   publish:
     name: Pack & push (GitHub Packages + NuGet.org)
     runs-on: windows-latest   # matches the CI job; net48 builds fine here
+    env:
+      # Mapped to env because the `secrets` context isn't available in a
+      # step-level `if`; the NuGet.org step keys its skip-when-absent off this.
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
     steps:
       - uses: actions/checkout@v6
 
@@ -84,10 +88,8 @@ jobs:
           }
 
       - name: Push to NuGet.org
-        if: ${{ secrets.NUGET_API_KEY != '' }}
+        if: ${{ env.NUGET_API_KEY != '' }}
         shell: pwsh
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
           $pkgs = Get-ChildItem -Path artifacts -Filter *.nupkg
           if (-not $pkgs) { Write-Error "No .nupkg files found in artifacts/"; exit 1 }
