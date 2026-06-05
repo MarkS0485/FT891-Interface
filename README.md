@@ -51,10 +51,8 @@ interface in the framework you're comfortable with should help.
 ### Proven on real hardware
 
 It **worked first time, out of the box**, against a real FT-891 over USB —
-a crude menu-driven smoke test (`FT891.SmokeTest`, on the
-[`experimental/modem`](https://github.com/MarkS0485/FT891-Interface/tree/experimental/modem)
-branch) connecting on a live serial port and running CAT reads against the
-actual radio. Proof:
+pulled the library, followed the [wiki](https://github.com/MarkS0485/FT891-Interface/wiki),
+and it just worked. Proof:
 
 [![FT891-Interface running against a real FT-891](https://img.youtube.com/vi/tXpEF4dQyqo/maxresdefault.jpg)](https://www.youtube.com/watch?v=tXpEF4dQyqo)
 
