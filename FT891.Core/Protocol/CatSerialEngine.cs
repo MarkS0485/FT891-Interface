@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,6 +13,16 @@ namespace FT891.Core
     {
         private readonly ICatTransport _transport;
         private readonly SemaphoreSlim  _lock = new SemaphoreSlim(1, 1);
+        private long _lastCommandTimestamp;   // Stopwatch ticks; 0 = no command sent yet
+
+        /// <summary>
+        /// Minimum gap, in milliseconds, enforced between consecutive CAT
+        /// commands. The radio is slower than the library: command bursts
+        /// (e.g. polling loops) can outrun it and drop or garble replies, so
+        /// the engine paces itself by waiting out the remainder of this gap
+        /// before each write. Default 10 ms; set 0 to disable.
+        /// </summary>
+        public int InterCommandDelayMs { get; set; } = 10;
 
         public bool IsConnected => _transport.IsOpen;
 
@@ -47,6 +58,17 @@ namespace FT891.Core
                 if (!_transport.IsOpen)
                     throw new InvalidOperationException("Port not open. Call Connect() first.");
 
+                // Pace back-to-back commands: wait out whatever is left of the
+                // inter-command gap since the previous command finished.
+                if (InterCommandDelayMs > 0 && _lastCommandTimestamp != 0)
+                {
+                    int elapsedMs = (int)((Stopwatch.GetTimestamp() - _lastCommandTimestamp)
+                                          * 1000 / Stopwatch.Frequency);
+                    int remaining = InterCommandDelayMs - elapsedMs;
+                    if (remaining > 0)
+                        await Task.Delay(remaining).ConfigureAwait(false);
+                }
+
                 _transport.DiscardInBuffer();
                 _transport.Write(command);
 
@@ -67,7 +89,11 @@ namespace FT891.Core
 
                 return Encoding.ASCII.GetString(buffer);
             }
-            finally { _lock.Release(); }
+            finally
+            {
+                _lastCommandTimestamp = Stopwatch.GetTimestamp();
+                _lock.Release();
+            }
         }
     }
 }

@@ -20,6 +20,11 @@ namespace FT891.Core
             : this(new CatSerialEngine(portName, baudRate, timeoutMs)) { }
 
         public bool IsConnected  => _engine.IsConnected;
+        public int  InterCommandDelayMs
+        {
+            get => _engine.InterCommandDelayMs;
+            set => _engine.InterCommandDelayMs = value;
+        }
         public void Connect()    => _engine.Connect();
         public void Disconnect() => _engine.Disconnect();
         public void Dispose()    => _engine.Dispose();

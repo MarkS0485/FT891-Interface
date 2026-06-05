@@ -12,6 +12,13 @@ namespace FT891.Core
         void Disconnect();
         bool IsConnected { get; }
 
+        /// <summary>
+        /// Minimum gap, in milliseconds, enforced between consecutive CAT
+        /// commands — the radio is slower than the library, and command
+        /// bursts (e.g. polling loops) can outrun it. Default 10; 0 disables.
+        /// </summary>
+        int InterCommandDelayMs { get; set; }
+
         Task<long>          GetVfoAFrequencyAsync();
         Task                SetVfoAFrequencyAsync(long hz);
         Task<long>          GetVfoBFrequencyAsync();
