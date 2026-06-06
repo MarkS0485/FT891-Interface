@@ -38,16 +38,14 @@ So: a solid joint effort.
 
 ### Status & caveats
 
-- ✅ It **builds**, and the test suite runs green — **189 tests**.
+- ✅ It **builds** (zero warnings), and the test suite runs green — **269 tests**.
 - ✅ **Proven on real hardware** — see [the video below](#proven-on-real-hardware).
   (Originally shipped verified against the simulator only.)
-- ✅ **Error handling done properly** (v2.0.0): every runtime failure surfaces
-  as a single, descriptive `FT891Exception` — one catch handles everything.
-- ✅ **Won't freeze your UI**: the blocking serial I/O runs off the caller's
-  thread, every method takes an optional `CancellationToken`, and an opt-in
-  `TimeoutRetryCount` rides out glitchy links.
-- ✅ **Full IntelliSense**: every public member is XML-documented and the doc
-  file ships in the NuGet package.
+- ✅ **v2.0.0 on `main`** — error handling done properly (one `FT891Exception`
+  for everything), CancellationTokens throughout, opt-in timeout retry,
+  non-blocking I/O that never freezes a UI, wire tracing, formatting/range
+  helpers, a `RadioMonitor` for event-driven apps, and full IntelliSense.
+  The whole list lives in [CHANGELOG.md](CHANGELOG.md).
 
 Good luck with what you're building — a tidy interface in the framework you're
 comfortable with should help.
@@ -55,6 +53,7 @@ comfortable with should help.
 > **Upgrading from 1.x?** v2.0.0 is a breaking change: library calls that used
 > to throw `TimeoutException` / `InvalidOperationException` / `FormatException`
 > now throw `FT891Exception` (original error preserved as `InnerException`).
+> See [CHANGELOG.md](CHANGELOG.md).
 
 ### Proven on real hardware
 
@@ -198,6 +197,21 @@ Every async method also takes an optional `CancellationToken`, and setting
 `radio.TimeoutRetryCount = 2` rides out a glitchy serial link by re-sending
 timed-out commands automatically.
 
+### Event-driven apps — RadioMonitor
+
+The FT-891 has one CAT channel (its second USB COM port carries PTT/keying
+lines, not commands — see `KeyingPort`), so `RadioMonitor` polls over the same
+serialized channel and raises change events. Polls and your own commands
+interleave fairly on the engine's lock:
+
+```csharp
+using var monitor = new RadioMonitor(radio) { PollIntervalMs = 250, IncludeSMeter = true };
+monitor.FrequencyChanged += hz  => label.Text = hz.ToFormattedString();
+monitor.TransmitChanged  += tx  => txLamp.Visible = tx;
+monitor.SMeterChanged    += raw => bar.Value = raw;
+monitor.Start();   // captures your UI thread's SynchronizationContext — events arrive on it
+```
+
 ### Against the simulator (no hardware)
 
 ```bash
@@ -227,7 +241,7 @@ full Visual Studio install.)
 
 ```bash
 dotnet build FT891.sln          # builds all four projects, zero warnings
-dotnet test  FT891.sln          # 253 tests, all green
+dotnet test  FT891.sln          # 269 tests, all green
 ```
 
 ---
@@ -241,9 +255,11 @@ FT891.sln
 │   ├── FT891Ranges.cs          the radio's value limits, public, in one place
 │   ├── FrequencyFormat.cs      "14.250.000" / MHz / kHz strings + TryParseFrequency
 │   ├── MeterScale.cs           raw 0–255 meter values → S-units / watts / SWR
+│   ├── RadioMonitor.cs         background polling + change events for UI apps
 │   ├── Enums/                  OperatingMode, AgcMode, MeterType, …
 │   ├── Models/                 RadioInfo, MeterReading (records)
-│   ├── Protocol/               CatSpec, CatSerialEngine, FT891Cat (+Diagnostics), transports
+│   ├── Protocol/               CatSpec, CatSerialEngine, FT891Cat (+Diagnostics), transports,
+│   │                           KeyingPort (PTT/CW over the second COM port's RTS/DTR)
 │   ├── Interface/              ICatInterface (the fully documented contract)
 │   └── Properties/             IsExternalInit polyfill (records on net48)
 ├── FT891.Simulator/            console app (also packaged for in-process embedding)
@@ -252,12 +268,13 @@ FT891.sln
 │   ├── Morse/                  Morse tables, decoder, abbreviations, CW beacon
 │   └── Program.cs              entry point (port arg, default 4000)
 ├── FT891.Demo/                 console playground (front panel, scanner, waterfall, …)
-└── FT891.Tests/                xUnit — 253 tests
+└── FT891.Tests/                xUnit — 269 tests
     ├── CatSpecTests / CatSpecConsistencyTests
     ├── ProtocolFormatTests / ProtocolParseTests / ClampingTests
     ├── InterCommandDelayTests / DiagnosticTests
     ├── ErrorHandlingTests / RetryTests / CancellationTests / MeterScaleTests
     ├── FrequencyFormatTests / RangesTests / TracingTests / FormattingTests
+    ├── RadioMonitorTests / KeyingPortTests
     ├── SimulatorIntegrationTests / Morse/MorseTests
     └── CapturingTransport.cs   in-memory ICatTransport test double
 ```
@@ -308,6 +325,14 @@ FT891.sln
 * **Wire tracing.** `LastCommand`/`LastResponse`/`LastResponseBytes()` show
   exactly what crossed the wire for the last completed command, and
   `FrameSent`/`FrameReceived` events let you log every frame.
+* **Event-driven apps.** `RadioMonitor` polls over the single shared channel
+  (fairly — the engine lock serializes) and raises change events, marshalled
+  to your UI thread via `SynchronizationContext`. The first poll raises
+  everything so a UI can initialize purely from events; poll failures raise
+  `MonitorError` and the loop keeps going.
+* **Hardware keying.** `KeyingPort` drives the second USB COM port's real
+  function — PTT on RTS, CW/FSK key on DTR — and always drops both lines
+  before closing so an exiting app never leaves the rig keyed.
 * **IntelliSense everywhere.** Every public member carries XML docs (CAT
   command, units, clamp ranges, exceptions) and the doc file ships in the
   package.

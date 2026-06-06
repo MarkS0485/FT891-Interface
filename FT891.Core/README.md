@@ -20,6 +20,7 @@ FT891.Core/
 ├── FT891Ranges.cs            the radio's value ranges (IntRange) — the limits in one place
 ├── FrequencyFormat.cs        hz.ToFormattedString() "14.250.000", MHz/kHz strings, TryParseFrequency
 ├── MeterScale.cs             raw 0–255 meter values → S-units / watts / SWR
+├── RadioMonitor.cs           background polling + change events for UI apps
 ├── Enums/
 │   └── Enums.cs              OperatingMode, AgcMode, MeterType, TunerState,
 │                             ScanMode, BreakInMode, BandSelect
@@ -34,6 +35,7 @@ FT891.Core/
 │   ├── ICatTransport.cs      the byte-pipe abstraction
 │   ├── SerialPortTransport.cs   real radio (RS-232 / USB, 8-N-2)
 │   ├── TcpCatTransport.cs    virtual serial port over TCP
+│   ├── KeyingPort.cs         PTT/CW keying via the second COM port's RTS/DTR lines
 │   └── Num.cs                Clamp helper (Math.Clamp is absent on net48)
 ├── Interface/
 │   └── ICatInterface.cs      the full public surface (the canonical XML docs)
@@ -150,6 +152,8 @@ new FT891Cat(existingCatSerialEngine);                 // bring your own engine
 | **Ranges** | `FT891Ranges.TxPowerWatts / KeySpeedWpm / …` (`IntRange` with `Clamp`/`Contains`) — the radio's limits, public, in one place |
 | **Wire tracing** | `LastCommand`, `LastResponse`, `LastResponseBytes()`, `FrameSent` / `FrameReceived` events — the exact frames on the wire |
 | **Human summaries** | `RadioInfo.ToFormattedString()` → `"14.250.000  USB  ch 025  TX"`, `MeterReading.ToFormattedString()` → `"S9+20"` / `"47 W"` / `"2.3:1"` |
+| **Live monitoring** | `RadioMonitor` — `Start`/`Stop`/`StopAsync`, `FrequencyChanged`/`ModeChanged`/`TransmitChanged`/`SplitChanged`/`MemoryChannelChanged`/`SMeterChanged`/`StateChanged`/`MonitorError`, `PollIntervalMs`/`IncludeSMeter`/`UseSynchronizationContext` |
+| **Keying (hardware)** | `KeyingPort` — `Ptt` (RTS) and `Key` (DTR) on the FT-891's second, non-CAT COM port; drops both lines on close |
 | **Display / UI** | Dimmer, Lock, Fast-step, Auto-information — `Get/Set…Async` |
 | **Message memory** | `PlaybackAsync`, `LoadMessageAsync` |
 | **Escape hatch** | `SendRawCommandAsync(command, expectedBytes = -1)` |
