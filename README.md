@@ -3,8 +3,6 @@
 [![Dependabot Updates](https://github.com/MarkS0485/FT891-Interface/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/MarkS0485/FT891-Interface/actions/workflows/dependabot/dependabot-updates)
 [![Publish packages](https://github.com/MarkS0485/FT891-Interface/actions/workflows/publish.yml/badge.svg)](https://github.com/MarkS0485/FT891-Interface/actions/workflows/publish.yml)
 
-[[https://youtu.be/tXpEF4dQyqo?t=5100]] << Need 
-
 # FT891-Interface
 
 A **.NET Framework 4.8** solution for talking to the **Yaesu FT-891** HF/50 MHz
@@ -40,13 +38,23 @@ So: a solid joint effort.
 
 ### Status & caveats
 
-- ✅ It **builds**, and the test suite runs green.
+- ✅ It **builds**, and the test suite runs green — **189 tests**.
 - ✅ **Proven on real hardware** — see [the video below](#proven-on-real-hardware).
   (Originally shipped verified against the simulator only.)
-- ⚠️ It's **light on error handling**, so expect a niggle or two.
+- ✅ **Error handling done properly** (v2.0.0): every runtime failure surfaces
+  as a single, descriptive `FT891Exception` — one catch handles everything.
+- ✅ **Won't freeze your UI**: the blocking serial I/O runs off the caller's
+  thread, every method takes an optional `CancellationToken`, and an opt-in
+  `TimeoutRetryCount` rides out glitchy links.
+- ✅ **Full IntelliSense**: every public member is XML-documented and the doc
+  file ships in the NuGet package.
 
-It should, I hope, mostly work. Good luck with what you're building — a tidy
-interface in the framework you're comfortable with should help.
+Good luck with what you're building — a tidy interface in the framework you're
+comfortable with should help.
+
+> **Upgrading from 1.x?** v2.0.0 is a breaking change: library calls that used
+> to throw `TimeoutException` / `InvalidOperationException` / `FormatException`
+> now throw `FT891Exception` (original error preserved as `InnerException`).
 
 ### Proven on real hardware
 
@@ -108,7 +116,7 @@ paid once instead of on every call. That's the whole trick; everything else is g
                           ┌──────────▼──────────┐
                           │       FT891Cat       │  builds + parses CAT frames
                           └──────────┬──────────┘   (every method a one-liner)
-                                     │  TransceiveAsync(command, expectedBytes)
+                                     │  TransceiveAsync(command, expectedBytes, ct)
                           ┌──────────▼──────────┐
                           │    CatSerialEngine   │  count-driven I/O, one lock
                           └──────────┬──────────┘
@@ -149,6 +157,13 @@ A real radio silently ignores anything malformed — and so does the simulator.
 
 ## Quick start
 
+### Install
+
+```bash
+dotnet add package FT891.Core            # NuGet.org / GitHub Packages
+dotnet add package FT891.Simulator       # optional — the virtual radio
+```
+
 ### Against a real radio
 
 ```csharp
@@ -163,6 +178,25 @@ await radio.SetModeAsync(OperatingMode.USB);
 long  hz   = await radio.GetVfoAFrequencyAsync();   // 14250000
 var   mode = await radio.GetModeAsync();            // OperatingMode.USB
 ```
+
+### Handling failure — one catch covers everything
+
+```csharp
+try
+{
+    long hz = await radio.GetVfoAFrequencyAsync();
+}
+catch (FT891Exception ex)
+{
+    // "Radio did not respond to 'FA;' (0/12 bytes received). Check the radio
+    //  is on and the cable/port settings are correct."
+    Console.WriteLine(ex.Message);     // original error in ex.InnerException
+}
+```
+
+Every async method also takes an optional `CancellationToken`, and setting
+`radio.TimeoutRetryCount = 2` rides out a glitchy serial link by re-sending
+timed-out commands automatically.
 
 ### Against the simulator (no hardware)
 
@@ -192,8 +226,8 @@ support. (The projects are SDK-style and pull in
 full Visual Studio install.)
 
 ```bash
-dotnet build FT891.sln          # builds all three projects
-dotnet test  FT891.sln          # 132 tests, all green
+dotnet build FT891.sln          # builds all four projects, zero warnings
+dotnet test  FT891.sln          # 189 tests, all green
 ```
 
 ---
@@ -202,22 +236,27 @@ dotnet test  FT891.sln          # 132 tests, all green
 
 ```
 FT891.sln
-├── FT891.Core/                 class library
+├── FT891.Core/                 class library (the NuGet package)
+│   ├── FT891Exception.cs       the single exception type for all failures
+│   ├── MeterScale.cs           raw 0–255 meter values → S-units / watts / SWR
 │   ├── Enums/                  OperatingMode, AgcMode, MeterType, …
 │   ├── Models/                 RadioInfo, MeterReading (records)
-│   ├── Protocol/               CatSpec, CatSerialEngine, FT891Cat, transports
-│   ├── Interface/              ICatInterface
+│   ├── Protocol/               CatSpec, CatSerialEngine, FT891Cat (+Diagnostics), transports
+│   ├── Interface/              ICatInterface (the fully documented contract)
 │   └── Properties/             IsExternalInit polyfill (records on net48)
-├── FT891.Simulator/            console app
+├── FT891.Simulator/            console app (also packaged for in-process embedding)
 │   ├── RadioState.cs           the virtual radio's complete state
 │   ├── SimulatorServer.cs      TCP listener + validate/dispatch/log
+│   ├── Morse/                  Morse tables, decoder, abbreviations, CW beacon
 │   └── Program.cs              entry point (port arg, default 4000)
-├── FT891.Tests/                xUnit
-│   ├── CatSpecTests.cs
-│   ├── ProtocolFormatTests.cs
-│   ├── SimulatorIntegrationTests.cs
-│   └── CapturingTransport.cs   in-memory ICatTransport for format tests
-└── FT891Cat.cs                 original single-file source (kept for reference)
+├── FT891.Demo/                 console playground (front panel, scanner, waterfall, …)
+└── FT891.Tests/                xUnit — 189 tests
+    ├── CatSpecTests / CatSpecConsistencyTests
+    ├── ProtocolFormatTests / ProtocolParseTests / ClampingTests
+    ├── InterCommandDelayTests / DiagnosticTests
+    ├── ErrorHandlingTests / RetryTests / CancellationTests / MeterScaleTests
+    ├── SimulatorIntegrationTests / Morse/MorseTests
+    └── CapturingTransport.cs   in-memory ICatTransport test double
 ```
 
 ---
@@ -239,6 +278,24 @@ FT891.sln
   attached radio and set it automatically.
 * **Transport abstraction.** `ICatTransport` (serial **or** TCP) is what makes
   the radio testable over loopback.
+* **One exception type.** Every runtime failure — port won't open, radio not
+  responding, transport fault, unparseable reply — surfaces as `FT891Exception`
+  with a descriptive message (including the CAT command and, for parse failures,
+  the raw bytes received) and the original error as `InnerException`. A single
+  `catch (FT891Exception)` handles everything. Argument-validation errors stay
+  as standard `ArgumentNullException` — those are bugs in the calling code.
+* **Never blocks your UI.** The blocking serial round-trip runs off the
+  caller's thread, so an unresponsive radio can't freeze a WinForms/WPF app
+  despite the synchronous transports underneath. Every async method takes an
+  optional `CancellationToken` (cancellation throws `OperationCanceledException`,
+  never wrapped).
+* **Opt-in retry.** `TimeoutRetryCount` (default 0) re-sends a timed-out
+  command up to N extra times before giving up — only timeouts retry.
+* **Meter scaling helpers.** `MeterScale` converts the raw 0–255 meter values
+  to S-units (`"S9+20"`), watts, and SWR — clearly documented approximations.
+* **IntelliSense everywhere.** Every public member carries XML docs (CAT
+  command, units, clamp ranges, exceptions) and the doc file ships in the
+  package.
 * **net48 without compromise.** Modern C# (records, target-typed `new`) compiles
   on .NET Framework 4.8 via a tiny `IsExternalInit` shim and a couple of helpers.
 
