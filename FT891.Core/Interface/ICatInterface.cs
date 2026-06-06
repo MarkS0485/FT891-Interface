@@ -64,6 +64,47 @@ namespace FT891.Core
         int TimeoutRetryCount { get; set; }
 
         /// <summary>
+        /// The last CAT command actually written to the wire (with its
+        /// trailing <c>';'</c>), or null before any command has been sent.
+        /// </summary>
+        string LastCommand { get; }
+
+        /// <summary>
+        /// The raw reply text of the last <b>completed</b> command — the exact
+        /// frame taken off the wire. <see cref="string.Empty"/> after a
+        /// set-only command (which produces no reply); null before any command
+        /// has completed. A failed command leaves the previous value intact —
+        /// except a parse failure, where the reply itself was read
+        /// successfully and IS captured here, letting you inspect exactly what
+        /// the radio said.
+        /// </summary>
+        string LastResponse { get; }
+
+        /// <summary>
+        /// A copy of the exact bytes taken off the wire by the last completed
+        /// command — empty after a set-only command, null before any command
+        /// has completed. Each call returns a fresh copy.
+        /// </summary>
+        /// <returns>The raw response bytes, or null.</returns>
+        byte[] LastResponseBytes();
+
+        /// <summary>
+        /// Raised with each frame as it is sent to the radio (once per
+        /// attempt, so <see cref="TimeoutRetryCount"/> retries raise it
+        /// again). Keep handlers fast — they run inside the command lock;
+        /// exceptions they throw are ignored.
+        /// </summary>
+        event Action<string> FrameSent;
+
+        /// <summary>
+        /// Raised with each raw reply as it is taken off the wire (completed
+        /// reads only — never for set-only commands or timed-out attempts).
+        /// Keep handlers fast — they run inside the command lock; exceptions
+        /// they throw are ignored.
+        /// </summary>
+        event Action<string> FrameReceived;
+
+        /// <summary>
         /// Connects (if needed) and calibrates <see cref="InterCommandDelayMs"/>
         /// against the radio actually on the other end of the wire, instead of
         /// the one-size-fits-all 10 ms default: fires <paramref name="samples"/>

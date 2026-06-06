@@ -27,6 +27,16 @@ namespace FT891.Core
         private int  _interCommandDelayMs = DefaultInterCommandDelayMs;
         private int  _timeoutRetryCount;      // 0 = single attempt (historical behavior)
 
+        // Wire-trace state: set at their natural success points inside the
+        // lock, so a failed command leaves the previous values intact.
+        // Reference assignments are atomic; volatile documents the
+        // cross-thread read intent.
+        private volatile string _lastCommand;
+        private volatile string _lastResponse;
+        private volatile byte[] _lastResponseBytes;
+        private event Action<string> _frameSent;
+        private event Action<string> _frameReceived;
+
         /// <summary>
         /// The stock inter-command gap — the single place the default lives.
         /// Pass a different value to any constructor for the edge cases, tune
@@ -64,6 +74,72 @@ namespace FT891.Core
 
         /// <summary>True while the underlying transport is open.</summary>
         public bool IsConnected => _transport.IsOpen;
+
+        /// <summary>
+        /// The last command actually written to the wire (with its trailing
+        /// <c>';'</c>), or null before any command has been sent.
+        /// </summary>
+        public string LastCommand => _lastCommand;
+
+        /// <summary>
+        /// The raw reply text of the last <b>completed</b> command — the exact
+        /// frame taken off the wire. <see cref="string.Empty"/> after a
+        /// set-only command (which produces no reply); null before any
+        /// command has completed. A failed command leaves the previous value
+        /// intact — except a parse failure, where the reply itself was read
+        /// successfully and IS captured here.
+        /// </summary>
+        public string LastResponse => _lastResponse;
+
+        /// <summary>
+        /// A copy of the exact bytes taken off the wire by the last completed
+        /// command — empty after a set-only command, null before any command
+        /// has completed. Each call returns a fresh copy.
+        /// </summary>
+        /// <returns>The raw response bytes, or null.</returns>
+        public byte[] LastResponseBytes()
+        {
+            var b = _lastResponseBytes;
+            return b == null ? null : (byte[])b.Clone();
+        }
+
+        /// <summary>
+        /// Raised with each frame as it is sent to the radio (once per
+        /// attempt, so retries raise it again). Handlers run on the awaiting
+        /// thread inside the engine's lock — keep them fast; exceptions they
+        /// throw are ignored.
+        /// </summary>
+        public event Action<string> FrameSent
+        {
+            add    { _frameSent += value; }
+            remove { _frameSent -= value; }
+        }
+
+        /// <summary>
+        /// Raised with each raw reply as it is taken off the wire (completed
+        /// reads only — never for set-only commands or timed-out attempts).
+        /// Handlers run on the awaiting thread inside the engine's lock —
+        /// keep them fast; exceptions they throw are ignored.
+        /// </summary>
+        public event Action<string> FrameReceived
+        {
+            add    { _frameReceived += value; }
+            remove { _frameReceived -= value; }
+        }
+
+        // A throwing handler must never corrupt the transaction or get
+        // mis-wrapped into an FT891Exception — raises swallow everything.
+        private void RaiseSent(string frame)
+        {
+            var h = _frameSent;
+            if (h != null) { try { h(frame); } catch { /* documented: ignored */ } }
+        }
+
+        private void RaiseReceived(string frame)
+        {
+            var h = _frameReceived;
+            if (h != null) { try { h(frame); } catch { /* documented: ignored */ } }
+        }
 
         /// <summary>
         /// Creates an engine over an existing transport (serial, TCP, or a
@@ -187,11 +263,17 @@ namespace FT891.Core
                     // above serializes commands), so pool usage stays bounded.
                     if (expectedBytes == 0)
                     {
+                        _lastCommand = command;
+                        RaiseSent(command);
                         await Task.Run(() =>
                         {
                             _transport.DiscardInBuffer();
                             _transport.Write(command);
                         }, cancellationToken).ConfigureAwait(false);
+                        // No reply to take off the wire: empty marks completion,
+                        // and FrameReceived deliberately does not fire.
+                        _lastResponse = string.Empty;
+                        _lastResponseBytes = new byte[0];
                         return string.Empty;
                     }
 
@@ -208,9 +290,11 @@ namespace FT891.Core
                     {
                         attemptNo++;
                         cancellationToken.ThrowIfCancellationRequested();
+                        _lastCommand = command;
+                        RaiseSent(command);          // once per attempt — retries raise again
                         try
                         {
-                            return await Task.Run(() =>
+                            string reply = await Task.Run(() =>
                             {
                                 _transport.DiscardInBuffer();
                                 _transport.Write(command);
@@ -231,6 +315,14 @@ namespace FT891.Core
                                 }
                                 return Encoding.ASCII.GetString(buffer);
                             }, cancellationToken).ConfigureAwait(false);
+
+                            // Completed read: capture the wire trace on the
+                            // awaiting thread (ASCII round-trips 1:1, so this
+                            // reproduces the exact bytes read).
+                            _lastResponse = reply;
+                            _lastResponseBytes = Encoding.ASCII.GetBytes(reply);
+                            RaiseReceived(reply);
+                            return reply;
                         }
                         catch (TimeoutException) when (attemptsLeft > 0)
                         {

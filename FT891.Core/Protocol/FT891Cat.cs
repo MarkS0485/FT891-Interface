@@ -63,6 +63,24 @@ namespace FT891.Core
             set => _engine.TimeoutRetryCount = value;
         }
         /// <inheritdoc/>
+        public string LastCommand  => _engine.LastCommand;
+        /// <inheritdoc/>
+        public string LastResponse => _engine.LastResponse;
+        /// <inheritdoc/>
+        public byte[] LastResponseBytes() => _engine.LastResponseBytes();
+        /// <inheritdoc/>
+        public event Action<string> FrameSent
+        {
+            add    => _engine.FrameSent += value;
+            remove => _engine.FrameSent -= value;
+        }
+        /// <inheritdoc/>
+        public event Action<string> FrameReceived
+        {
+            add    => _engine.FrameReceived += value;
+            remove => _engine.FrameReceived -= value;
+        }
+        /// <inheritdoc/>
         public void Connect()    => _engine.Connect();
         /// <inheritdoc/>
         public void Disconnect() => _engine.Disconnect();
@@ -220,7 +238,7 @@ namespace FT891.Core
             => Get("PC;", r => int.Parse(r.Substring(2, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetTxPowerAsync(int watts, CancellationToken cancellationToken = default)
-            => Set($"PC{Num.Clamp(watts, 5, 100):D3};", cancellationToken);
+            => Set($"PC{FT891Ranges.TxPowerWatts.Clamp(watts):D3};", cancellationToken);
 
         // Audio
         /// <inheritdoc/>
@@ -228,31 +246,31 @@ namespace FT891.Core
             => Get("AG0;", r => int.Parse(r.Substring(3, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetAfGainAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"AG0{Num.Clamp(level, 0, 255):D3};", cancellationToken);
+            => Set($"AG0{FT891Ranges.AfGain.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetRfGainAsync(CancellationToken cancellationToken = default)
             => Get("RG0;", r => int.Parse(r.Substring(3, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetRfGainAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"RG0{Num.Clamp(level, 0, 255):D3};", cancellationToken);
+            => Set($"RG0{FT891Ranges.RfGain.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetMicGainAsync(CancellationToken cancellationToken = default)
             => Get("MG;", r => int.Parse(r.Substring(2, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetMicGainAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"MG{Num.Clamp(level, 0, 255):D3};", cancellationToken);
+            => Set($"MG{FT891Ranges.MicGain.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetMonitorLevelAsync(CancellationToken cancellationToken = default)
             => Get("ML;", r => int.Parse(r.Substring(2, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetMonitorLevelAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"ML{Num.Clamp(level, 0, 255):D3};", cancellationToken);
+            => Set($"ML{FT891Ranges.MonitorLevel.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetSqlLevelAsync(CancellationToken cancellationToken = default)
             => Get("SQ0;", r => int.Parse(r.Substring(3, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetSqlLevelAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"SQ0{Num.Clamp(level, 0, 255):D3};", cancellationToken);
+            => Set($"SQ0{FT891Ranges.SquelchLevel.Clamp(level):D3};", cancellationToken);
 
         // RF / Antenna
         /// <inheritdoc/>
@@ -292,7 +310,7 @@ namespace FT891.Core
             => Get("RL0;", r => int.Parse(r.Substring(3, 2)), cancellationToken);
         /// <inheritdoc/>
         public Task SetNoiseReductionLevelAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"RL0{Num.Clamp(level, 1, 15):D2};", cancellationToken);
+            => Set($"RL0{FT891Ranges.NoiseReductionLevel.Clamp(level):D2};", cancellationToken);
         /// <inheritdoc/>
         public Task<bool> GetNoiseBlankerAsync(CancellationToken cancellationToken = default)
             => Get("NB0;", r => r[3] == '1', cancellationToken);
@@ -304,7 +322,7 @@ namespace FT891.Core
             => Get("NL0;", r => int.Parse(r.Substring(3, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetNoiseBlankerLevelAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"NL0{Num.Clamp(level, 1, 10):D3};", cancellationToken);
+            => Set($"NL0{FT891Ranges.NoiseBlankerLevel.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<bool> GetAutoNotchAsync(CancellationToken cancellationToken = default)
             => Get("BC0;", r => r[3] == '1', cancellationToken);
@@ -316,7 +334,7 @@ namespace FT891.Core
             => Get("BP0;", r => (r[3] == '1', int.Parse(r.Substring(4, 4))), cancellationToken);
         /// <inheritdoc/>
         public Task SetManualNotchAsync(bool on, int frequency, CancellationToken cancellationToken = default)
-            => Set($"BP0{(on ? 1 : 0)}{Num.Clamp(frequency, 1, 3200):D4};", cancellationToken);
+            => Set($"BP0{(on ? 1 : 0)}{FT891Ranges.ManualNotchFrequency.Clamp(frequency):D4};", cancellationToken);
         /// <inheritdoc/>
         public Task<(bool On, int Shift)> GetIfShiftAsync(CancellationToken cancellationToken = default)
             => Get("IS0;", r => (r[3] == '1', (r[4] == '-' ? -1 : 1) * int.Parse(r.Substring(5, 4))), cancellationToken);
@@ -342,7 +360,7 @@ namespace FT891.Core
             => Get("KS;", r => int.Parse(r.Substring(2, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetKeySpeedAsync(int wpm, CancellationToken cancellationToken = default)
-            => Set($"KS{Num.Clamp(wpm, 4, 60):D3};", cancellationToken);
+            => Set($"KS{FT891Ranges.KeySpeedWpm.Clamp(wpm):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetKeyPitchAsync(CancellationToken cancellationToken = default)
             => Get("KP;", r => int.Parse(r.Substring(2, 2)), cancellationToken);
@@ -360,7 +378,7 @@ namespace FT891.Core
             => Get("SD;", r => int.Parse(r.Substring(2, 4)), cancellationToken);
         /// <inheritdoc/>
         public Task SetSemiBreakInDelayAsync(int ms, CancellationToken cancellationToken = default)
-            => Set($"SD{Num.Clamp(ms, 1, 2500):D4};", cancellationToken);
+            => Set($"SD{FT891Ranges.SemiBreakInDelayMs.Clamp(ms):D4};", cancellationToken);
         /// <inheritdoc/>
         public Task<bool> GetCwSpotAsync(CancellationToken cancellationToken = default)
             => Get("CS;", r => r[2] == '1', cancellationToken);
@@ -386,12 +404,12 @@ namespace FT891.Core
         }
         /// <inheritdoc/>
         public Task<string> GetKeyerMemoryAsync(int slot, CancellationToken cancellationToken = default)
-            => Get($"KM{Num.Clamp(slot, 1, 5)};", r => r.Substring(3).TrimEnd(';').Trim(), cancellationToken);
+            => Get($"KM{FT891Ranges.KeyerMemorySlot.Clamp(slot)};", r => r.Substring(3).TrimEnd(';').Trim(), cancellationToken);
         /// <inheritdoc/>
         public Task SetKeyerMemoryAsync(int slot, string msg, CancellationToken cancellationToken = default)
             => msg == null
                ? throw new ArgumentNullException(nameof(msg))
-               : Set($"KM{Num.Clamp(slot, 1, 5)}{msg.PadRight(50).Substring(0, 50)};", cancellationToken);
+               : Set($"KM{FT891Ranges.KeyerMemorySlot.Clamp(slot)}{msg.PadRight(50).Substring(0, 50)};", cancellationToken);
 
         // VOX
         /// <inheritdoc/>
@@ -405,13 +423,13 @@ namespace FT891.Core
             => Get("VG;", r => int.Parse(r.Substring(2, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetVoxGainAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"VG{Num.Clamp(level, 0, 100):D3};", cancellationToken);
+            => Set($"VG{FT891Ranges.VoxGain.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetVoxDelayAsync(CancellationToken cancellationToken = default)
             => Get("VD;", r => int.Parse(r.Substring(2, 4)), cancellationToken);
         /// <inheritdoc/>
         public Task SetVoxDelayAsync(int ms, CancellationToken cancellationToken = default)
-            => Set($"VD{Num.Clamp(ms, 0, 3000):D4};", cancellationToken);
+            => Set($"VD{FT891Ranges.VoxDelayMs.Clamp(ms):D4};", cancellationToken);
 
         // Speech processor
         /// <inheritdoc/>
@@ -425,7 +443,7 @@ namespace FT891.Core
             => Get("PL;", r => (int.Parse(r.Substring(2, 3)), int.Parse(r.Substring(5, 3))), cancellationToken);
         /// <inheritdoc/>
         public Task SetSpeechProcessorLevelAsync(int input, int output, CancellationToken cancellationToken = default)
-            => Set($"PL{Num.Clamp(input, 0, 100):D3}{Num.Clamp(output, 0, 100):D3};", cancellationToken);
+            => Set($"PL{FT891Ranges.SpeechProcessorLevel.Clamp(input):D3}{FT891Ranges.SpeechProcessorLevel.Clamp(output):D3};", cancellationToken);
 
         // Clarifier
         /// <inheritdoc/>
@@ -456,7 +474,7 @@ namespace FT891.Core
             => Get("CN0;", r => int.Parse(r.Substring(3, 2)), cancellationToken);
         /// <inheritdoc/>
         public Task SetCtcssDcsNumberAsync(int n, CancellationToken cancellationToken = default)
-            => Set($"CN0{Num.Clamp(n, 0, 49):D2};", cancellationToken);
+            => Set($"CN0{FT891Ranges.CtcssDcsNumber.Clamp(n):D2};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetOffsetAsync(CancellationToken cancellationToken = default)
             => Get("OS;", r => int.Parse(r.Substring(2, 9)), cancellationToken);
@@ -506,7 +524,7 @@ namespace FT891.Core
             => Get("DA0;", r => int.Parse(r.Substring(3, 1)), cancellationToken);
         /// <inheritdoc/>
         public Task SetDimmerAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"DA0{Num.Clamp(level, 0, 15)};", cancellationToken);
+            => Set($"DA0{FT891Ranges.DimmerLevel.Clamp(level)};", cancellationToken);
         /// <inheritdoc/>
         public Task<bool> GetLockAsync(CancellationToken cancellationToken = default)
             => Get("LK;", r => r[2] == '1', cancellationToken);
@@ -529,10 +547,10 @@ namespace FT891.Core
         // Playback
         /// <inheritdoc/>
         public Task PlaybackAsync(int slot, CancellationToken cancellationToken = default)
-            => Set($"PB0{Num.Clamp(slot, 1, 5)};", cancellationToken);
+            => Set($"PB0{FT891Ranges.VoiceMemorySlot.Clamp(slot)};", cancellationToken);
         /// <inheritdoc/>
         public Task LoadMessageAsync(int slot, CancellationToken cancellationToken = default)
-            => Set($"LM0{Num.Clamp(slot, 1, 5)};", cancellationToken);
+            => Set($"LM0{FT891Ranges.VoiceMemorySlot.Clamp(slot)};", cancellationToken);
 
         // Raw
         /// <inheritdoc/>
