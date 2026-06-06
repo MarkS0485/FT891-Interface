@@ -227,7 +227,7 @@ full Visual Studio install.)
 
 ```bash
 dotnet build FT891.sln          # builds all four projects, zero warnings
-dotnet test  FT891.sln          # 189 tests, all green
+dotnet test  FT891.sln          # 253 tests, all green
 ```
 
 ---
@@ -238,6 +238,8 @@ dotnet test  FT891.sln          # 189 tests, all green
 FT891.sln
 ├── FT891.Core/                 class library (the NuGet package)
 │   ├── FT891Exception.cs       the single exception type for all failures
+│   ├── FT891Ranges.cs          the radio's value limits, public, in one place
+│   ├── FrequencyFormat.cs      "14.250.000" / MHz / kHz strings + TryParseFrequency
 │   ├── MeterScale.cs           raw 0–255 meter values → S-units / watts / SWR
 │   ├── Enums/                  OperatingMode, AgcMode, MeterType, …
 │   ├── Models/                 RadioInfo, MeterReading (records)
@@ -250,11 +252,12 @@ FT891.sln
 │   ├── Morse/                  Morse tables, decoder, abbreviations, CW beacon
 │   └── Program.cs              entry point (port arg, default 4000)
 ├── FT891.Demo/                 console playground (front panel, scanner, waterfall, …)
-└── FT891.Tests/                xUnit — 189 tests
+└── FT891.Tests/                xUnit — 253 tests
     ├── CatSpecTests / CatSpecConsistencyTests
     ├── ProtocolFormatTests / ProtocolParseTests / ClampingTests
     ├── InterCommandDelayTests / DiagnosticTests
     ├── ErrorHandlingTests / RetryTests / CancellationTests / MeterScaleTests
+    ├── FrequencyFormatTests / RangesTests / TracingTests / FormattingTests
     ├── SimulatorIntegrationTests / Morse/MorseTests
     └── CapturingTransport.cs   in-memory ICatTransport test double
 ```
@@ -293,6 +296,18 @@ FT891.sln
   command up to N extra times before giving up — only timeouts retry.
 * **Meter scaling helpers.** `MeterScale` converts the raw 0–255 meter values
   to S-units (`"S9+20"`), watts, and SWR — clearly documented approximations.
+* **Formatting & parsing helpers.** `hz.ToFormattedString()` → `"14.250.000"`
+  (dial style), `ToMegahertzString`/`ToKilohertzString` for unit-scaled
+  strings, `FrequencyFormat.TryParseFrequency` for keyboard input, and
+  one-line summaries on the records (`info.ToFormattedString()` →
+  `"14.250.000  USB  ch 025  TX"`). All culture-invariant.
+* **Public ranges.** `FT891Ranges` publishes every value limit the setters
+  clamp to (`TxPowerWatts` 5–100, `KeySpeedWpm` 4–60, …) as `IntRange`s with
+  `Clamp`/`Contains` — pre-validate in your UI instead of being silently
+  adjusted.
+* **Wire tracing.** `LastCommand`/`LastResponse`/`LastResponseBytes()` show
+  exactly what crossed the wire for the last completed command, and
+  `FrameSent`/`FrameReceived` events let you log every frame.
 * **IntelliSense everywhere.** Every public member carries XML docs (CAT
   command, units, clamp ranges, exceptions) and the doc file ships in the
   package.

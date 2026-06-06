@@ -17,6 +17,8 @@ the [simulator](../FT891.Simulator/README.md).
 ```
 FT891.Core/
 ├── FT891Exception.cs         the single exception type every failure surfaces as
+├── FT891Ranges.cs            the radio's value ranges (IntRange) — the limits in one place
+├── FrequencyFormat.cs        hz.ToFormattedString() "14.250.000", MHz/kHz strings, TryParseFrequency
 ├── MeterScale.cs             raw 0–255 meter values → S-units / watts / SWR
 ├── Enums/
 │   └── Enums.cs              OperatingMode, AgcMode, MeterType, TunerState,
@@ -144,12 +146,18 @@ new FT891Cat(existingCatSerialEngine);                 // bring your own engine
 | **Scan** | `Get/SetScanModeAsync` |
 | **Meters / status** | `GetSMeterAsync`, `ReadMeterAsync`, `GetBusyAsync`, `GetRadioInfoAsync`, `GetRadioIdAsync`, `GetOppositeVfoInfoAsync` |
 | **Meter scaling** | `MeterScale.ToSMeterDb / FormatSMeter / ToWatts / ToSwr` — approximate conversions of the raw 0–255 values |
+| **Frequency formatting** | `hz.ToFormattedString()` → `"14.250.000"`, `ToMegahertzString` / `ToKilohertzString`, `FrequencyFormat.TryParseFrequency` — all culture-invariant |
+| **Ranges** | `FT891Ranges.TxPowerWatts / KeySpeedWpm / …` (`IntRange` with `Clamp`/`Contains`) — the radio's limits, public, in one place |
+| **Wire tracing** | `LastCommand`, `LastResponse`, `LastResponseBytes()`, `FrameSent` / `FrameReceived` events — the exact frames on the wire |
+| **Human summaries** | `RadioInfo.ToFormattedString()` → `"14.250.000  USB  ch 025  TX"`, `MeterReading.ToFormattedString()` → `"S9+20"` / `"47 W"` / `"2.3:1"` |
 | **Display / UI** | Dimmer, Lock, Fast-step, Auto-information — `Get/Set…Async` |
 | **Message memory** | `PlaybackAsync`, `LoadMessageAsync` |
 | **Escape hatch** | `SendRawCommandAsync(command, expectedBytes = -1)` |
 
 Values are clamped to the radio's valid ranges before transmission (e.g. TX
-power 5–100 W, key speed 4–60 WPM) via the `Num.Clamp` helper.
+power 5–100 W, key speed 4–60 WPM). The ranges are public — `FT891Ranges`
+exposes every limit as an `IntRange` with `Clamp`/`Contains`, so your UI can
+pre-validate instead of being silently adjusted.
 
 ---
 

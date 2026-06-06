@@ -15,7 +15,7 @@
        ProjectReference below becomes a package dependency on FT891.Core. -->
   <PropertyGroup>
     <PackageId>FT891.Simulator</PackageId>
-    <Version>1.2.0</Version>
+    <Version>2.0.0</Version>
     <Authors>MarkS0485</Authors>
     <Description>A virtual Yaesu FT-891 transceiver over TCP for developing and testing CAT clients without hardware. Embed SimulatorServer in-process (as FT891.Tests does) or run it standalone.</Description>
     <PackageTags>yaesu;ft-891;ft891;cat;hamradio;simulator;virtual-radio;testing;tcp</PackageTags>
