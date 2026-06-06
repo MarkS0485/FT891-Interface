@@ -54,7 +54,7 @@ namespace FT891.Tests
             var report = await _cat.RunDiagnosticAsync();
 
             Assert.All(report, r => Assert.StartsWith("FAIL — ", r.Result));
-            Assert.Contains("InvalidOperationException", report[0].Result);
+            Assert.Contains("FT891Exception", report[0].Result);
         }
     }
 }

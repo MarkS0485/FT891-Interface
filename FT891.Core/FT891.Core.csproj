@@ -7,6 +7,8 @@
     <AssemblyName>FT891.Core</AssemblyName>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+    <!-- Ship the XML doc file so NuGet consumers get IntelliSense. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <!-- NuGet package metadata. Version is the local-pack default; the publish
@@ -15,7 +17,9 @@
        server, so a separate .snupkg would be pointless. -->
   <PropertyGroup>
     <PackageId>FT891.Core</PackageId>
-    <Version>1.2.0</Version>
+    <!-- 2.0.0: breaking change — all runtime failures now throw FT891Exception
+         instead of raw TimeoutException / IOException / FormatException etc. -->
+    <Version>2.0.0</Version>
     <Authors>MarkS0485</Authors>
     <Description>A .NET client for the Yaesu FT-891 transceiver's CAT serial protocol: a count-driven I/O engine, a serial-or-TCP transport abstraction, and an async command interface (ICatInterface / FT891Cat).</Description>
     <PackageTags>yaesu;ft-891;ft891;cat;hamradio;amateur-radio;transceiver;serial;rs232</PackageTags>

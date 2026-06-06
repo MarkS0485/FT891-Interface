@@ -1,13 +1,15 @@
 # FT891.Tests
 
-The test suite for the solution — **132 xUnit tests**, all green. It checks the
-command table, spot-checks the exact bytes the client puts on the wire, and runs
-full set/get round-trips against the [simulator](../FT891.Simulator/README.md)
-over a real TCP loopback socket.
+The test suite for the solution — **189 xUnit tests**, all green. It checks the
+command table, spot-checks the exact bytes the client puts on the wire, verifies
+the one-exception error contract (wrapping, retry, cancellation), exercises the
+pacing/calibration engine and the meter-scaling helpers, and runs full set/get
+round-trips against the [simulator](../FT891.Simulator/README.md) over a real
+TCP loopback socket.
 
 > Target framework: **net48** · References [FT891.Core](../FT891.Core/README.md)
 > and [FT891.Simulator](../FT891.Simulator/README.md).
-> Packages: `xunit` 2.9.2, `xunit.runner.visualstudio` 2.8.2, `Microsoft.NET.Test.Sdk` 17.11.1.
+> Packages: `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.5, `Microsoft.NET.Test.Sdk` 18.6.0.
 
 ---
 
@@ -22,7 +24,7 @@ dotnet test FT891.Tests/FT891.Tests.csproj
 Expected:
 
 ```
-Passed!  - Failed: 0, Passed: 132, Skipped: 0, Total: 132
+Passed!  - Failed: 0, Passed: 189, Skipped: 0, Total: 189
 ```
 
 ---
@@ -101,8 +103,58 @@ command group**:
 
 It also pins down **real-radio behaviour**: malformed frames are silently
 dropped. An unknown prefix (`ZQ;`) and an over-long frame (`MD0123;`) both leave
-the client waiting until its read times out — asserted as `TimeoutException`
-(with a short-timeout probe client so the suite stays fast).
+the client waiting until its read times out — asserted as `FT891Exception` with
+the offending command in the message (with a short-timeout probe client so the
+suite stays fast).
+
+### `ErrorHandlingTests.cs` — the one-exception contract
+
+Every runtime failure escaping the library is a single `FT891Exception`:
+
+* parse failures wrap with the command **and the raw response** in the message,
+  original `FormatException` as `InnerException`;
+* not-connected wraps with "Call Connect() first" guidance;
+* timeouts wrap exactly once (never nested FT891Exceptions);
+* `Connect()` failures wrap the original `IOException`;
+* `Disconnect()`/`Dispose()` never throw (double-Dispose safe);
+* argument validation stays standard `ArgumentNullException` — deliberately
+  **not** wrapped.
+
+### `InterCommandDelayTests.cs` — self-pacing & calibration
+
+Default 10 ms gap, constructor override, negative clamping, genuine pacing
+between back-to-back commands, 0-disables, and `InitializeLibraryAsync`
+calibration (including delay restoration when calibration fails).
+
+### `DiagnosticTests.cs` — the read-command sweep
+
+`RunDiagnosticAsync` reports PASS for every read command against the simulator
+(no duplicates, 50+ checks); against a closed port every entry reports a
+per-function `FAIL — FT891Exception: …` instead of throwing.
+
+### `RetryTests.cs` — TimeoutRetryCount
+
+Only timeouts retry: exhausted retries write the frame once per attempt and the
+final message says "after N attempts"; a flaky transport that times out once
+then recovers succeeds on the second write; transport faults and parse failures
+never retry.
+
+### `CancellationTests.cs` — cancellation contract
+
+Cancellation surfaces as `OperationCanceledException` (never wrapped into
+`FT891Exception`), `SendCwAsync` honours the token between chunks, and a
+cancelled `RunDiagnosticAsync` stops instead of logging dozens of FAILs.
+
+### `MeterScaleTests.cs` — meter conversions
+
+Anchor exactness (S9 at raw 120, 100 W at raw 255, SWR cap at 5.0), midpoint
+interpolation, input clamping, a full 0–255 monotonicity sweep, and
+`FormatSMeter` formatting (`"S0"`, `"S9"`, `"S9+20"`).
+
+### `Morse/MorseTests.cs` — the simulator's CW stack
+
+Text → keyed timeline → decode round-trips, abbreviation expansion (Q-codes,
+prosigns), and `CwBeacon` keying the exact timeline its source text encodes.
 
 ---
 
@@ -115,6 +167,13 @@ the client waiting until its read times out — asserted as `TimeoutException`
 | `ProtocolFormatTests.cs` | Exact outbound-frame formatting (via capturing transport). |
 | `ProtocolParseTests.cs` | Reply parsing for every getter / parse shape. |
 | `ClampingTests.cs` | Setter range-clamping and field padding. |
+| `InterCommandDelayTests.cs` | Self-pacing, constructor override, calibration. |
+| `DiagnosticTests.cs` | `RunDiagnosticAsync` all-PASS sweep; per-function FAIL reporting. |
+| `ErrorHandlingTests.cs` | The one-exception contract: wrapping, pass-through, no-throw teardown. |
+| `RetryTests.cs` | `TimeoutRetryCount`: only timeouts retry, attempt counting. |
+| `CancellationTests.cs` | `OperationCanceledException` contract; diagnostics stop on cancel. |
+| `MeterScaleTests.cs` | Meter conversions: anchors, interpolation, clamping, monotonicity. |
+| `Morse/MorseTests.cs` | Morse encode/decode, abbreviation expansion, beacon keying. |
 | `SimulatorIntegrationTests.cs` | Full loopback round-trips against the in-process simulator. |
 | `CapturingTransport.cs` | In-memory `ICatTransport` test double. |
 

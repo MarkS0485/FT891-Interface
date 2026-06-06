@@ -9,18 +9,29 @@ namespace FT891.Core
     // -----------------------------------------------------------------
     //  Serial engine  —  single Transmit / single Receive
     // -----------------------------------------------------------------
+
+    /// <summary>
+    /// The I/O engine beneath <see cref="FT891Cat"/>: serializes access to the
+    /// transport, paces consecutive commands, and performs the single
+    /// write-then-count-driven-read round-trip that every CAT command shares.
+    /// The blocking transport I/O runs off the caller's thread, so an
+    /// unresponsive radio never freezes a UI thread. All runtime failures
+    /// surface as <see cref="FT891Exception"/>; cancellation surfaces as
+    /// <see cref="OperationCanceledException"/>.
+    /// </summary>
     public sealed class CatSerialEngine : IDisposable
     {
         private readonly ICatTransport _transport;
         private readonly SemaphoreSlim  _lock = new SemaphoreSlim(1, 1);
         private long _lastCommandTimestamp;   // Stopwatch ticks; 0 = no command sent yet
         private int  _interCommandDelayMs = DefaultInterCommandDelayMs;
+        private int  _timeoutRetryCount;      // 0 = single attempt (historical behavior)
 
         /// <summary>
         /// The stock inter-command gap — the single place the default lives.
         /// Pass a different value to any constructor for the edge cases, tune
         /// <see cref="InterCommandDelayMs"/> at runtime, or let
-        /// FT891Cat.InitializeLibraryAsync() calibrate it against the radio.
+        /// <see cref="FT891Cat.InitializeLibraryAsync"/> calibrate it against the radio.
         /// </summary>
         public const int DefaultInterCommandDelayMs = 10;
 
@@ -38,30 +49,105 @@ namespace FT891.Core
             set => _interCommandDelayMs = Math.Max(0, value);
         }
 
+        /// <summary>
+        /// Number of extra attempts to make when a command times out before
+        /// giving up. 0 (the default) means a single attempt. Only timeouts
+        /// retry — parse failures, not-connected, and transport faults fail
+        /// immediately. Each retry re-sends the command after the usual
+        /// inter-command gap. Negative values clamp to 0.
+        /// </summary>
+        public int TimeoutRetryCount
+        {
+            get => _timeoutRetryCount;
+            set => _timeoutRetryCount = Math.Max(0, value);
+        }
+
+        /// <summary>True while the underlying transport is open.</summary>
         public bool IsConnected => _transport.IsOpen;
 
+        /// <summary>
+        /// Creates an engine over an existing transport (serial, TCP, or a
+        /// test double).
+        /// </summary>
+        /// <param name="transport">The transport to drive. Must not be null.</param>
+        /// <param name="interCommandDelayMs">
+        /// Initial value for <see cref="InterCommandDelayMs"/>.
+        /// </param>
+        /// <exception cref="ArgumentNullException"><paramref name="transport"/> is null.</exception>
         public CatSerialEngine(ICatTransport transport,
                                int interCommandDelayMs = DefaultInterCommandDelayMs)
         {
-            _transport = transport;
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             InterCommandDelayMs = interCommandDelayMs;
         }
 
+        /// <summary>
+        /// Creates an engine over a <see cref="SerialPortTransport"/> on the
+        /// given COM port.
+        /// </summary>
+        /// <param name="portName">Serial port name, e.g. <c>"COM3"</c>.</param>
+        /// <param name="baudRate">Baud rate; must match the radio's CAT RATE menu setting. Default 38400.</param>
+        /// <param name="timeoutMs">Read/write timeout in milliseconds. Default 2000.</param>
+        /// <param name="interCommandDelayMs">Initial value for <see cref="InterCommandDelayMs"/>.</param>
         public CatSerialEngine(string portName, int baudRate = 38400, int timeoutMs = 2000,
                                int interCommandDelayMs = DefaultInterCommandDelayMs)
             : this(new SerialPortTransport(portName, baudRate, timeoutMs), interCommandDelayMs) { }
 
-        public void Connect()    { if (!_transport.IsOpen) _transport.Open(); }
-        public void Disconnect() { if  (_transport.IsOpen) _transport.Close(); }
-        public void Dispose()    => _transport.Dispose();
+        /// <summary>
+        /// Opens the underlying transport. Safe to call when already open.
+        /// </summary>
+        /// <exception cref="FT891Exception">The port or socket could not be opened
+        /// (the original error is in <see cref="Exception.InnerException"/>).</exception>
+        public void Connect()
+        {
+            if (_transport.IsOpen) return;
+            try { _transport.Open(); }
+            catch (FT891Exception) { throw; }
+            catch (Exception ex) { throw FT891Exception.ConnectFailed(ex); }
+        }
+
+        /// <summary>
+        /// Closes the underlying transport. Never throws; safe to call when
+        /// already closed.
+        /// </summary>
+        public void Disconnect()
+        {
+            try { if (_transport.IsOpen) _transport.Close(); } catch { /* nothing a caller can do */ }
+        }
+
+        /// <summary>
+        /// Disposes the underlying transport. Never throws; safe to call
+        /// more than once.
+        /// </summary>
+        public void Dispose()
+        {
+            try { _transport.Dispose(); } catch { /* Dispose must not throw */ }
+        }
 
         /// <summary>
         /// Send <paramref name="command"/> and read back exactly the number of bytes
         /// the CAT spec says that command returns.
-        /// Pass expectedBytes = 0 for set-only commands that produce no response.
-        /// When expectedBytes is omitted (or -1) it is looked up from CatSpec.
+        /// Pass <paramref name="expectedBytes"/> = 0 for set-only commands that produce
+        /// no response. When <paramref name="expectedBytes"/> is omitted (or -1) it is
+        /// looked up from <see cref="CatSpec"/>.
         /// </summary>
-        public async Task<string> TransceiveAsync(string command, int expectedBytes = -1)
+        /// <param name="command">The CAT command, e.g. <c>"FA;"</c>. A missing trailing
+        /// <c>';'</c> is appended automatically.</param>
+        /// <param name="expectedBytes">Number of response bytes to read; 0 = none;
+        /// -1 = look up from <see cref="CatSpec.ResponseLength"/>.</param>
+        /// <param name="cancellationToken">Cancels the wait for the radio's reply.
+        /// An in-flight blocking read is never aborted mid-frame, so cancellation
+        /// can take up to one transport timeout to take effect.</param>
+        /// <returns>The raw ASCII response, or <see cref="string.Empty"/> for
+        /// set-only commands.</returns>
+        /// <exception cref="FT891Exception">The connection is not open, the radio
+        /// did not respond within the timeout (after <see cref="TimeoutRetryCount"/>
+        /// extra attempts, if configured), or the transport faulted mid-command
+        /// (the original error is in <see cref="Exception.InnerException"/>).</exception>
+        /// <exception cref="OperationCanceledException">
+        /// <paramref name="cancellationToken"/> was cancelled.</exception>
+        public async Task<string> TransceiveAsync(string command, int expectedBytes = -1,
+                                                  CancellationToken cancellationToken = default)
         {
             if (!command.EndsWith(";", StringComparison.Ordinal))
                 command += ";";
@@ -72,42 +158,97 @@ namespace FT891.Core
                 expectedBytes = CatSpec.ResponseLength.TryGetValue(key, out int n) ? n : 0;
             }
 
-            await _lock.WaitAsync().ConfigureAwait(false);
+            await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                if (!_transport.IsOpen)
-                    throw new InvalidOperationException("Port not open. Call Connect() first.");
-
-                // Pace back-to-back commands: wait out whatever is left of the
-                // inter-command gap since the previous command finished.
-                if (InterCommandDelayMs > 0 && _lastCommandTimestamp != 0)
+                // Inner try/catch funnels every runtime failure into a single
+                // FT891Exception (cancellation passes through untouched); the
+                // outer finally still always releases the lock and stamps the
+                // pacing clock.
+                try
                 {
-                    int elapsedMs = (int)((Stopwatch.GetTimestamp() - _lastCommandTimestamp)
-                                          * 1000 / Stopwatch.Frequency);
-                    int remaining = InterCommandDelayMs - elapsedMs;
-                    if (remaining > 0)
-                        await Task.Delay(remaining).ConfigureAwait(false);
+                    if (!_transport.IsOpen)
+                        throw FT891Exception.NotConnected(command);
+
+                    // Pace back-to-back commands: wait out whatever is left of the
+                    // inter-command gap since the previous command finished.
+                    if (InterCommandDelayMs > 0 && _lastCommandTimestamp != 0)
+                    {
+                        int elapsedMs = (int)((Stopwatch.GetTimestamp() - _lastCommandTimestamp)
+                                              * 1000 / Stopwatch.Frequency);
+                        int remaining = InterCommandDelayMs - elapsedMs;
+                        if (remaining > 0)
+                            await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    // The blocking transport calls run on the thread pool so a
+                    // slow/unresponsive radio never blocks the caller's thread.
+                    // At most one such work item exists per engine (the lock
+                    // above serializes commands), so pool usage stays bounded.
+                    if (expectedBytes == 0)
+                    {
+                        await Task.Run(() =>
+                        {
+                            _transport.DiscardInBuffer();
+                            _transport.Write(command);
+                        }, cancellationToken).ConfigureAwait(false);
+                        return string.Empty;
+                    }
+
+                    // Retry loop: only timeouts come back around. Inside the
+                    // blocking lambda every timeout — the engine's own zero-byte
+                    // read and the transports' TimeoutExceptions — is raised as a
+                    // raw TimeoutException, so this loop has exactly one failure
+                    // shape to recognise; the single wrap into FT891Exception
+                    // happens in the catch layer below once attempts run out.
+                    int attemptsLeft  = TimeoutRetryCount;
+                    int attemptNo     = 0;
+                    int lastTotalRead = 0;
+                    while (true)
+                    {
+                        attemptNo++;
+                        cancellationToken.ThrowIfCancellationRequested();
+                        try
+                        {
+                            return await Task.Run(() =>
+                            {
+                                _transport.DiscardInBuffer();
+                                _transport.Write(command);
+
+                                // Read exactly expectedBytes — count-driven, not delimiter-driven
+                                var buffer    = new byte[expectedBytes];
+                                int totalRead = 0;
+                                while (totalRead < expectedBytes)
+                                {
+                                    cancellationToken.ThrowIfCancellationRequested();
+                                    int n = _transport.Read(buffer, totalRead, expectedBytes - totalRead);
+                                    if (n == 0)
+                                    {
+                                        lastTotalRead = totalRead;
+                                        throw new TimeoutException();
+                                    }
+                                    totalRead += n;
+                                }
+                                return Encoding.ASCII.GetString(buffer);
+                            }, cancellationToken).ConfigureAwait(false);
+                        }
+                        catch (TimeoutException) when (attemptsLeft > 0)
+                        {
+                            attemptsLeft--;
+                            if (InterCommandDelayMs > 0)
+                                await Task.Delay(InterCommandDelayMs, cancellationToken).ConfigureAwait(false);
+                            // loop — the next attempt re-discards and re-writes
+                        }
+                        catch (TimeoutException ex)
+                        {
+                            throw FT891Exception.Timeout(command, lastTotalRead, expectedBytes, ex, attemptNo);
+                        }
+                    }
                 }
-
-                _transport.DiscardInBuffer();
-                _transport.Write(command);
-
-                if (expectedBytes == 0)
-                    return string.Empty;
-
-                // Read exactly expectedBytes — count-driven, not delimiter-driven
-                var buffer    = new byte[expectedBytes];
-                int totalRead = 0;
-                while (totalRead < expectedBytes)
-                {
-                    int n = _transport.Read(buffer, totalRead, expectedBytes - totalRead);
-                    if (n == 0)
-                        throw new TimeoutException(
-                            $"Timeout after {totalRead}/{expectedBytes} bytes for '{command}'");
-                    totalRead += n;
-                }
-
-                return Encoding.ASCII.GetString(buffer);
+                catch (FT891Exception)             { throw; }
+                catch (OperationCanceledException) { throw; }   // cancellation is not a radio failure
+                catch (TimeoutException ex)        { throw FT891Exception.Timeout(command, 0, expectedBytes, ex); }
+                catch (Exception ex)               { throw FT891Exception.Transport(command, ex); }
             }
             finally
             {

@@ -351,7 +351,8 @@ namespace FT891.Tests
             {
                 probe.Connect();
                 // ZQ is not a known prefix -> the radio ignores it -> client read times out.
-                await Assert.ThrowsAsync<TimeoutException>(() => probe.SendRawCommandAsync("ZQ;", 4));
+                var ex = await Assert.ThrowsAsync<FT891Exception>(() => probe.SendRawCommandAsync("ZQ;", 4));
+                Assert.Contains("ZQ;", ex.Message);
             }
         }
 
@@ -362,7 +363,8 @@ namespace FT891.Tests
             {
                 probe.Connect();
                 // MD response is 5 bytes; an over-long 7-byte frame is rejected.
-                await Assert.ThrowsAsync<TimeoutException>(() => probe.SendRawCommandAsync("MD0123;", 5));
+                var ex = await Assert.ThrowsAsync<FT891Exception>(() => probe.SendRawCommandAsync("MD0123;", 5));
+                Assert.Contains("MD0123;", ex.Message);
             }
         }
     }

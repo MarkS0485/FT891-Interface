@@ -7,6 +7,8 @@ the [simulator](../FT891.Simulator/README.md).
 
 > Target framework: **net48** · Language: **C# latest** · No runtime dependencies
 > beyond `System.IO.Ports` (for the serial transport).
+> Every public member is XML-documented and the doc file ships in the NuGet
+> package, so consumers get full IntelliSense.
 
 ---
 
@@ -14,6 +16,8 @@ the [simulator](../FT891.Simulator/README.md).
 
 ```
 FT891.Core/
+├── FT891Exception.cs         the single exception type every failure surfaces as
+├── MeterScale.cs             raw 0–255 meter values → S-units / watts / SWR
 ├── Enums/
 │   └── Enums.cs              OperatingMode, AgcMode, MeterType, TunerState,
 │                             ScanMode, BreakInMode, BandSelect
@@ -24,12 +28,13 @@ FT891.Core/
 │   ├── CatSpec.cs            command → reply-length table (the source of truth)
 │   ├── CatSerialEngine.cs    the single byte-count-driven TransceiveAsync
 │   ├── FT891Cat.cs           ICatInterface implementation (one-liners)
+│   ├── FT891Cat.Diagnostics.cs  RunDiagnosticAsync — PASS/FAIL sweep of every read
 │   ├── ICatTransport.cs      the byte-pipe abstraction
 │   ├── SerialPortTransport.cs   real radio (RS-232 / USB, 8-N-2)
 │   ├── TcpCatTransport.cs    virtual serial port over TCP
 │   └── Num.cs                Clamp helper (Math.Clamp is absent on net48)
 ├── Interface/
-│   └── ICatInterface.cs      the full public surface
+│   └── ICatInterface.cs      the full public surface (the canonical XML docs)
 └── Properties/
     └── IsExternalInit.cs     polyfill so records/init compile on net48
 ```
@@ -59,7 +64,8 @@ single-file source for self-consistency — see the table at the bottom.)
 ### 2. `CatSerialEngine.TransceiveAsync` — the only I/O
 
 ```csharp
-public async Task<string> TransceiveAsync(string command, int expectedBytes = -1)
+public async Task<string> TransceiveAsync(string command, int expectedBytes = -1,
+                                          CancellationToken cancellationToken = default)
 ```
 
 * Ensures the command ends with `;`.
@@ -67,8 +73,12 @@ public async Task<string> TransceiveAsync(string command, int expectedBytes = -1
 * `expectedBytes == 0` → a set-only command; write and return immediately.
 * Otherwise it reads **exactly** `expectedBytes` bytes in a loop (handling
   partial TCP/serial reads) — never scanning for a delimiter.
+* The blocking write/read runs **off the caller's thread** (`Task.Run`), so a
+  serial timeout never freezes a UI thread despite the synchronous transports.
 * A `SemaphoreSlim` serialises access so concurrent callers can't interleave a
   write/read pair.
+* `TimeoutRetryCount` (default 0) re-issues the command on a timeout before
+  giving up — only timeouts retry.
 
 ### 3. `ICatTransport` — serial or TCP
 
@@ -86,8 +96,8 @@ public interface ICatTransport : IDisposable
   way the FT-891 expects: **38400 baud, 8 data bits, no parity, two stop bits**,
   ASCII encoding, 2000 ms read/write timeout.
 * **`TcpCatTransport`** — treats a TCP socket as a virtual serial port. A socket
-  read-timeout is surfaced as a `TimeoutException`, so "the radio said nothing"
-  always looks the same regardless of transport.
+  read-timeout is surfaced as a timeout, so "the radio said nothing" always
+  looks the same regardless of transport.
 
 ### 4. `FT891Cat` — one-liners over the engine
 
@@ -95,9 +105,12 @@ Every method is a single expression that builds a frame (for a set) or builds a
 frame, awaits the reply, and slices out the value (for a read):
 
 ```csharp
-public Task SetVfoAFrequencyAsync(long hz)      => Set($"FA{hz:D9};");
-public async Task<long> GetVfoAFrequencyAsync() => long.Parse((await Read("FA;")).Substring(2, 9));
+public Task SetVfoAFrequencyAsync(long hz) => Set($"FA{hz:D9};");
+public Task<long> GetVfoAFrequencyAsync()  => Get("FA;", r => long.Parse(r.Substring(2, 9)));
 ```
+
+The private `Get` helper is the one place reply-parse failures are caught and
+re-thrown as a descriptive `FT891Exception` (see below).
 
 Three constructors let you choose the transport:
 
@@ -113,7 +126,8 @@ new FT891Cat(existingCatSerialEngine);                 // bring your own engine
 
 | Group | Representative members |
 |---|---|
-| **Connection** | `Connect`, `Disconnect`, `IsConnected`, `Dispose` |
+| **Connection** | `Connect`, `Disconnect`, `IsConnected`, `Dispose`, `InterCommandDelayMs`, `TimeoutRetryCount` |
+| **Calibration / diagnostics** | `InitializeLibraryAsync` (measure the radio, set the pacing), `RunDiagnosticAsync` (PASS/FAIL sweep of every read command) |
 | **VFO & frequency** | `Get/SetVfoAFrequencyAsync`, `Get/SetVfoBFrequencyAsync`, `CopyVfoAToVfoBAsync`, `CopyVfoBToVfoAAsync`, `SwapVfosAsync`, `BandUp/DownAsync`, `SelectBandAsync`, `FrequencyUp/DownAsync`, `ZeroInAsync` |
 | **Mode** | `Get/SetModeAsync` |
 | **Memory** | `Get/SetMemoryChannelAsync`, `CopyVfoAToMemoryAsync`, `CopyMemoryToVfoAAsync`, `ChannelUpDownAsync`, `WriteMemoryAsync`, `ReadMemoryAsync`, `Store/RecallQuickMemoryBankAsync` |
@@ -129,12 +143,61 @@ new FT891Cat(existingCatSerialEngine);                 // bring your own engine
 | **CTCSS / repeater** | `Get/SetCtcssAsync`, `Get/SetCtcssDcsNumberAsync`, `Get/SetOffsetAsync` |
 | **Scan** | `Get/SetScanModeAsync` |
 | **Meters / status** | `GetSMeterAsync`, `ReadMeterAsync`, `GetBusyAsync`, `GetRadioInfoAsync`, `GetRadioIdAsync`, `GetOppositeVfoInfoAsync` |
+| **Meter scaling** | `MeterScale.ToSMeterDb / FormatSMeter / ToWatts / ToSwr` — approximate conversions of the raw 0–255 values |
 | **Display / UI** | Dimmer, Lock, Fast-step, Auto-information — `Get/Set…Async` |
 | **Message memory** | `PlaybackAsync`, `LoadMessageAsync` |
 | **Escape hatch** | `SendRawCommandAsync(command, expectedBytes = -1)` |
 
 Values are clamped to the radio's valid ranges before transmission (e.g. TX
 power 5–100 W, key speed 4–60 WPM) via the `Num.Clamp` helper.
+
+---
+
+## Error handling
+
+Every runtime failure that escapes the library is a single exception type:
+**`FT891Exception`**. You only ever need one catch:
+
+```csharp
+try
+{
+    await radio.SetVfoAFrequencyAsync(14_074_000);
+    long hz = await radio.GetVfoAFrequencyAsync();
+}
+catch (FT891Exception ex)
+{
+    Console.WriteLine(ex.Message);
+    // "Radio did not respond to 'FA;' (0/12 bytes received). Check the
+    //  radio is on and the cable/port settings are correct."
+    // "Malformed response to 'FA;': could not parse "FA?ERROR0000;"."
+    // "Could not open the radio connection: Access to the port 'COM3' is denied."
+}
+```
+
+* The message says what the library was doing — the CAT command involved and,
+  for parse failures, the raw bytes received.
+* The original error (`TimeoutException`, `IOException`, `FormatException`, …)
+  is preserved in `InnerException` for logging/diagnosis.
+* The only exceptions **not** wrapped are argument-validation errors
+  (`ArgumentNullException` etc.) — those indicate a bug in the calling code,
+  not a runtime condition.
+* `Disconnect()` and `Dispose()` never throw.
+* `RunDiagnosticAsync()` never throws on command failures — it reports
+  per-command `PASS` / `FAIL — FT891Exception: message` entries instead.
+  (Cancellation is the one exception: it stops the run and propagates.)
+* **Cancellation**: every async method takes an optional `CancellationToken`.
+  Cancellation throws `OperationCanceledException` (not `FT891Exception`).
+  Because each underlying read blocks for up to the transport timeout,
+  cancellation can take up to one timeout to take effect.
+* **Retry**: set `TimeoutRetryCount` (default 0) to automatically re-send a
+  command that timed out, up to N extra attempts. Only timeouts retry —
+  parse failures, not-connected, and transport faults fail immediately. When
+  retries were used, the exception message notes the attempt count
+  (e.g. *"…after 3 attempts"*).
+
+> **Upgrading from 1.x:** code that caught `TimeoutException`,
+> `InvalidOperationException` or `FormatException` from library calls should
+> now catch `FT891Exception` instead.
 
 ---
 
@@ -149,7 +212,7 @@ handled so the code stays clean and idiomatic:
 | `Math.Clamp` | `Num.Clamp(value, min, max)` helper |
 | `string.EndsWith(char)` | `EndsWith(";", StringComparison.Ordinal)` |
 | range slicing `s[..2]` | `s.Substring(0, 2)` (no `System.Index`/`Range` on net48) |
-| `System.IO.Ports` | NuGet package `System.IO.Ports` 8.0.0 |
+| `System.IO.Ports` | NuGet package `System.IO.Ports` 10.0.8 |
 | net48 reference assemblies | `Microsoft.NETFramework.ReferenceAssemblies` (cross-environment build) |
 
 ### Reply lengths corrected from the original single-file source

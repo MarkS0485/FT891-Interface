@@ -19,6 +19,10 @@ namespace FT891.Core
         private TcpClient     _client;
         private NetworkStream _stream;
 
+        /// <summary>Creates a transport pointed at the given host/port (not connected yet).</summary>
+        /// <param name="host">Host name or IP address, e.g. <c>"127.0.0.1"</c>.</param>
+        /// <param name="port">TCP port the simulator/radio server listens on.</param>
+        /// <param name="timeoutMs">Read/write timeout in milliseconds. Default 2000.</param>
         public TcpCatTransport(string host, int port, int timeoutMs = 2000)
         {
             _host      = host;
@@ -26,18 +30,31 @@ namespace FT891.Core
             _timeoutMs = timeoutMs;
         }
 
+        /// <inheritdoc/>
         public bool IsOpen => _client != null && _client.Connected;
 
+        /// <inheritdoc/>
         public void Open()
         {
-            _client = new TcpClient();
-            _client.Connect(_host, _port);
-            _client.NoDelay = true;
-            _stream = _client.GetStream();
-            _stream.ReadTimeout  = _timeoutMs;
-            _stream.WriteTimeout = _timeoutMs;
+            try
+            {
+                _client = new TcpClient();
+                _client.Connect(_host, _port);
+                _client.NoDelay = true;
+                _stream = _client.GetStream();
+                _stream.ReadTimeout  = _timeoutMs;
+                _stream.WriteTimeout = _timeoutMs;
+            }
+            catch
+            {
+                // Never leave a half-initialized transport behind: a failed
+                // Connect would otherwise keep a dead _client around.
+                Close();
+                throw;
+            }
         }
 
+        /// <inheritdoc/>
         public void Close()
         {
             _stream?.Dispose();
@@ -46,12 +63,14 @@ namespace FT891.Core
             _client = null;
         }
 
+        /// <inheritdoc/>
         public void DiscardInBuffer()
         {
             while (_stream != null && _stream.DataAvailable)
                 _stream.ReadByte();
         }
 
+        /// <inheritdoc/>
         public void Write(string data)
         {
             byte[] bytes = Encoding.ASCII.GetBytes(data);
@@ -59,6 +78,7 @@ namespace FT891.Core
             _stream.Flush();
         }
 
+        /// <inheritdoc/>
         public int Read(byte[] buffer, int offset, int count)
         {
             try
@@ -69,11 +89,12 @@ namespace FT891.Core
                                         se.SocketErrorCode == SocketError.TimedOut)
             {
                 // Surface a read timeout the same way the engine treats a 0-byte
-                // read, so "radio said nothing" is always a TimeoutException.
+                // read, so "radio said nothing" is always a timeout to the engine.
                 throw new TimeoutException("Timed out waiting for a CAT response.", ex);
             }
         }
 
+        /// <summary>Closes and releases the socket. Safe to call more than once.</summary>
         public void Dispose() => Close();
     }
 }

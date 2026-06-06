@@ -91,7 +91,7 @@ namespace FT891.Tests
             {
                 cat.InterCommandDelayMs = 42;
                 // No responses enqueued -> the warm-up read times out.
-                await Assert.ThrowsAsync<TimeoutException>(() => cat.InitializeLibraryAsync());
+                await Assert.ThrowsAsync<FT891Exception>(() => cat.InitializeLibraryAsync());
                 Assert.Equal(42, cat.InterCommandDelayMs);
             }
         }
