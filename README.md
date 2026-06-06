@@ -41,11 +41,12 @@ So: a solid joint effort.
 - ✅ It **builds** (zero warnings), and the test suite runs green — **269 tests**.
 - ✅ **Proven on real hardware** — see [the video below](#proven-on-real-hardware).
   (Originally shipped verified against the simulator only.)
-- ✅ **v2.0.0 on `main`** — error handling done properly (one `FT891Exception`
+- ✅ **v2.0.0 released** — error handling done properly (one `FT891Exception`
   for everything), CancellationTokens throughout, opt-in timeout retry,
   non-blocking I/O that never freezes a UI, wire tracing, formatting/range
   helpers, a `RadioMonitor` for event-driven apps, and full IntelliSense.
-  The whole list lives in [CHANGELOG.md](CHANGELOG.md).
+  The whole list lives in [CHANGELOG.md](CHANGELOG.md). All 1.x packages are
+  **deprecated**.
 
 Good luck with what you're building — a tidy interface in the framework you're
 comfortable with should help.
