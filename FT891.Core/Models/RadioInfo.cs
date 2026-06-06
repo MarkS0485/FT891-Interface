@@ -22,5 +22,17 @@ namespace FT891.Core
         int           SMeter,
         bool          SplitActive,
         int           MemoryChannel
-    );
+    )
+    {
+        /// <summary>
+        /// A one-line human summary — dial-style frequency, mode and channel,
+        /// plus <c>TX</c>/<c>SPLIT</c> flags when active. Culture-invariant.
+        /// E.g. <c>"14.250.000  USB  ch 025  TX  SPLIT"</c>.
+        /// </summary>
+        /// <returns>The formatted summary.</returns>
+        public string ToFormattedString()
+            => $"{FrequencyHz.ToFormattedString()}  {Mode}  ch {MemoryChannel:D3}"
+               + (IsTransmitting ? "  TX" : "")
+               + (SplitActive ? "  SPLIT" : "");
+    }
 }
