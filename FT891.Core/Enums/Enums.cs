@@ -92,6 +92,21 @@ namespace FT891.Core
         Down = 2
     }
 
+    /// <summary>
+    /// Repeater shift direction (<c>OS</c> command). The FT-891 reports and
+    /// sets the shift <i>direction</i> over CAT; the offset magnitude is a
+    /// menu setting, not a CAT parameter.
+    /// </summary>
+    public enum RepeaterShift
+    {
+        /// <summary>No shift — transmit and receive on the same frequency.</summary>
+        Simplex = 0,
+        /// <summary>Transmit above the receive frequency.</summary>
+        Plus = 1,
+        /// <summary>Transmit below the receive frequency.</summary>
+        Minus = 2
+    }
+
     /// <summary>CW transmit/receive switching styles (<c>BI</c> command).</summary>
     public enum BreakInMode
     {

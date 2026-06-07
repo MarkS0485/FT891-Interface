@@ -84,37 +84,98 @@ namespace FT891.Tests
         }
 
         [Fact]
-        public async Task SetClarifier_encodes_sign()
+        public async Task SetClarifier_uses_RT_then_RC_and_a_step()
         {
             var (cat, io) = NewClient();
             await cat.SetClarifierAsync(true, 150);
-            Assert.Equal("CF01+0150;", io.Last);
+            // The FT-891 has no CF command: on/off goes out as RT, the offset
+            // as a clear (RC) plus an up/down step (RU/RD).
+            Assert.Equal(new[] { "RT1;", "RC;", "RU0150;" }, io.Written);
+
+            io.Written.Clear();
+            await cat.SetClarifierAsync(false, -75);
+            Assert.Equal(new[] { "RT0;", "RC;", "RD0075;" }, io.Written);
         }
 
         [Fact]
-        public async Task SetContour_packs_level_and_bias()
+        public async Task SetContour_writes_on_off_and_frequency_frames()
         {
             var (cat, io) = NewClient();
-            await cat.SetContourAsync(true, 100, 50);
-            Assert.Equal("CO0101000050;", io.Last);
+            await cat.SetContourAsync(true, 500);
+            Assert.Equal(new[] { "CO000001;", "CO010500;" }, io.Written);
         }
 
         [Fact]
-        public async Task SetManualNotch_packs_flag_and_frequency()
+        public async Task SetManualNotch_writes_on_off_and_frequency_frames()
         {
             var (cat, io) = NewClient();
             await cat.SetManualNotchAsync(true, 100);
-            Assert.Equal("BP010100;", io.Last);
+            Assert.Equal(new[] { "BP00001;", "BP01100;" }, io.Written);
         }
 
         [Fact]
-        public async Task SetKeyerMemory_pads_message_to_fifty_chars()
+        public async Task SetKeyerMemory_sends_the_message_unpadded()
         {
             var (cat, io) = NewClient();
             await cat.SetKeyerMemoryAsync(1, "CQ");
-            Assert.StartsWith("KM1CQ", io.Last);
-            Assert.Equal(54, io.Last.Length);
-            Assert.EndsWith(";", io.Last);
+            Assert.Equal("KM1CQ;", io.Last);
+        }
+
+        [Fact]
+        public async Task SendCw_loads_keyer_memory_1_and_plays_it()
+        {
+            var (cat, io) = NewClient();
+            await cat.SendCwAsync("cq test");
+            // No free-text KY on the FT-891: text goes through KM1 + KY6.
+            Assert.Equal(new[] { "KM1CQ TEST;", "KY6;" }, io.Written);
+        }
+
+        [Fact]
+        public async Task PlayKeyerMemory_maps_slots_to_KY_digits()
+        {
+            var (cat, io) = NewClient();
+            await cat.PlayKeyerMemoryAsync(1);
+            Assert.Equal("KY6;", io.Last);
+            await cat.PlayKeyerMemoryAsync(5);
+            Assert.Equal("KYA;", io.Last);
+        }
+
+        [Fact]
+        public async Task SetBandwidth_includes_the_on_flag()
+        {
+            var (cat, io) = NewClient();
+            await cat.SetBandwidthAsync(14);
+            Assert.Equal("SH0114;", io.Last);
+        }
+
+        [Fact]
+        public async Task SetDimmer_writes_all_four_fields()
+        {
+            var (cat, io) = NewClient();
+            await cat.SetDimmerAsync(new DimmerSettings(8, 9, 10, 11));
+            Assert.Equal("DA08091011;", io.Last);
+        }
+
+        [Fact]
+        public async Task SetRepeaterShift_sends_the_direction_digit()
+        {
+            var (cat, io) = NewClient();
+            await cat.SetRepeaterShiftAsync(RepeaterShift.Minus);
+            Assert.Equal("OS02;", io.Last);
+        }
+
+        [Fact]
+        public async Task WriteMemory_builds_the_full_status_grid()
+        {
+            var (cat, io) = NewClient();
+            await cat.WriteMemoryAsync(5, 14_250_000, OperatingMode.USB);
+            // ch(3) freq(9) clar(+0000) RIT XIT mode VFO tone-mode tone(2) shift
+            Assert.Equal("MW005014250000+000000200000;", io.Last);
+            Assert.Equal(28, io.Last.Length);
+
+            await cat.WriteMemoryAsync(5, 14_250_000, OperatingMode.USB, "CQ DX");
+            Assert.Equal("MT005014250000+0000002000001CQ DX       ;", io.Last);
+            Assert.Equal(41, io.Last.Length);
         }
 
         [Fact]

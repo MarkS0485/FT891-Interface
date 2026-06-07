@@ -13,14 +13,29 @@ namespace FT891.Core
     /// <summary>
     /// The I/O engine beneath <see cref="FT891Cat"/>: serializes access to the
     /// transport, paces consecutive commands, and performs the single
-    /// write-then-count-driven-read round-trip that every CAT command shares.
-    /// The blocking transport I/O runs off the caller's thread, so an
-    /// unresponsive radio never freezes a UI thread. All runtime failures
-    /// surface as <see cref="FT891Exception"/>; cancellation surfaces as
+    /// write-then-read-to-terminator round-trip that every CAT command shares.
+    /// Replies are read up to the radio's <c>';'</c> frame terminator, so the
+    /// engine never depends on knowing a reply's exact byte count (CAT replies
+    /// are variable-length in places, e.g. <c>KM</c>). The blocking transport
+    /// I/O runs off the caller's thread, so an unresponsive radio never
+    /// freezes a UI thread. All runtime failures surface as
+    /// <see cref="FT891Exception"/>; cancellation surfaces as
     /// <see cref="OperationCanceledException"/>.
     /// </summary>
     public sealed class CatSerialEngine : IDisposable
     {
+        // Largest legitimate CAT reply is KM (53 bytes); anything beyond this
+        // means the stream is desynchronized, not that the frame is big.
+        private const int MaxResponseBytes = 128;
+
+        // Yaesu radios reply "?;" when a command is rejected — unknown,
+        // malformed, or refused in the current state (e.g. busy tuning).
+        private const string RejectReply = "?;";
+
+        // Internal marker so the retry loop can treat a "?;" reply (often a
+        // transient busy condition) exactly like a timeout. Never escapes
+        // TransceiveAsync.
+        private sealed class CommandRejectedException : Exception { }
         private readonly ICatTransport _transport;
         private readonly SemaphoreSlim  _lock = new SemaphoreSlim(1, 1);
         private long _lastCommandTimestamp;   // Stopwatch ticks; 0 = no command sent yet
@@ -60,11 +75,12 @@ namespace FT891.Core
         }
 
         /// <summary>
-        /// Number of extra attempts to make when a command times out before
-        /// giving up. 0 (the default) means a single attempt. Only timeouts
-        /// retry — parse failures, not-connected, and transport faults fail
-        /// immediately. Each retry re-sends the command after the usual
-        /// inter-command gap. Negative values clamp to 0.
+        /// Number of extra attempts to make when a command times out or is
+        /// rejected (<c>?;</c> — often a transient busy condition) before
+        /// giving up. 0 (the default) means a single attempt. Parse failures,
+        /// not-connected, and transport faults fail immediately. Each retry
+        /// re-sends the command after the usual inter-command gap. Negative
+        /// values clamp to 0.
         /// </summary>
         public int TimeoutRetryCount
         {
@@ -201,24 +217,30 @@ namespace FT891.Core
         }
 
         /// <summary>
-        /// Send <paramref name="command"/> and read back exactly the number of bytes
-        /// the CAT spec says that command returns.
+        /// Send <paramref name="command"/> and, for commands that produce a
+        /// reply, read back the radio's answer frame up to and including its
+        /// <c>';'</c> terminator.
         /// Pass <paramref name="expectedBytes"/> = 0 for set-only commands that produce
-        /// no response. When <paramref name="expectedBytes"/> is omitted (or -1) it is
-        /// looked up from <see cref="CatSpec"/>.
+        /// no response. When <paramref name="expectedBytes"/> is omitted (or -1), whether
+        /// the command replies is looked up from <see cref="CatSpec"/>.
         /// </summary>
         /// <param name="command">The CAT command, e.g. <c>"FA;"</c>. A missing trailing
         /// <c>';'</c> is appended automatically.</param>
-        /// <param name="expectedBytes">Number of response bytes to read; 0 = none;
-        /// -1 = look up from <see cref="CatSpec.ResponseLength"/>.</param>
+        /// <param name="expectedBytes">0 = set-only command, no reply to read;
+        /// any positive value = a reply is expected (read to the <c>';'</c>
+        /// terminator — the value itself is the documented frame length and is
+        /// used only in error messages); -1 = look up from
+        /// <see cref="CatSpec.ResponseLength"/> (commands not in the table are
+        /// treated as set-only).</param>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.
         /// An in-flight blocking read is never aborted mid-frame, so cancellation
         /// can take up to one transport timeout to take effect.</param>
-        /// <returns>The raw ASCII response, or <see cref="string.Empty"/> for
-        /// set-only commands.</returns>
+        /// <returns>The raw ASCII response including the trailing <c>';'</c>,
+        /// or <see cref="string.Empty"/> for set-only commands.</returns>
         /// <exception cref="FT891Exception">The connection is not open, the radio
-        /// did not respond within the timeout (after <see cref="TimeoutRetryCount"/>
-        /// extra attempts, if configured), or the transport faulted mid-command
+        /// did not produce a terminated reply within the timeout, or replied
+        /// <c>?;</c> (command rejected) — both after <see cref="TimeoutRetryCount"/>
+        /// extra attempts, if configured — or the transport faulted mid-command
         /// (the original error is in <see cref="Exception.InnerException"/>).</exception>
         /// <exception cref="OperationCanceledException">
         /// <paramref name="cancellationToken"/> was cancelled.</exception>
@@ -277,12 +299,15 @@ namespace FT891.Core
                         return string.Empty;
                     }
 
-                    // Retry loop: only timeouts come back around. Inside the
-                    // blocking lambda every timeout — the engine's own zero-byte
-                    // read and the transports' TimeoutExceptions — is raised as a
-                    // raw TimeoutException, so this loop has exactly one failure
-                    // shape to recognise; the single wrap into FT891Exception
-                    // happens in the catch layer below once attempts run out.
+                    // Retry loop: timeouts and "?;" rejections come back around
+                    // (a rejection is frequently transient — the radio refusing
+                    // a command mid-tune or mid-menu). Inside the blocking
+                    // lambda every timeout — the engine's own zero-byte read
+                    // and the transports' TimeoutExceptions — is raised as a
+                    // raw TimeoutException with the partial byte count captured
+                    // first, so this loop has two failure shapes to recognise;
+                    // the single wrap into FT891Exception happens in the catch
+                    // layer below once attempts run out.
                     int attemptsLeft  = TimeoutRetryCount;
                     int attemptNo     = 0;
                     int lastTotalRead = 0;
@@ -299,22 +324,52 @@ namespace FT891.Core
                                 _transport.DiscardInBuffer();
                                 _transport.Write(command);
 
-                                // Read exactly expectedBytes — count-driven, not delimiter-driven
-                                var buffer    = new byte[expectedBytes];
+                                // Read up to the ';' terminator — delimiter-driven.
+                                // CAT replies vary in length (KM is up to 53
+                                // bytes depending on the stored message), so the
+                                // terminator is the only reliable frame boundary.
+                                var buffer    = new byte[MaxResponseBytes];
                                 int totalRead = 0;
-                                while (totalRead < expectedBytes)
+                                while (true)
                                 {
                                     cancellationToken.ThrowIfCancellationRequested();
-                                    int n = _transport.Read(buffer, totalRead, expectedBytes - totalRead);
+                                    int n;
+                                    try
+                                    {
+                                        n = _transport.Read(buffer, totalRead, buffer.Length - totalRead);
+                                    }
+                                    catch (TimeoutException)
+                                    {
+                                        // Both transports raise their timeout as a
+                                        // throw — capture how much of the frame DID
+                                        // arrive before re-raising, so the error
+                                        // message can report it truthfully.
+                                        lastTotalRead = totalRead;
+                                        throw;
+                                    }
                                     if (n == 0)
                                     {
                                         lastTotalRead = totalRead;
                                         throw new TimeoutException();
                                     }
+                                    int terminator = Array.IndexOf(buffer, (byte)';', totalRead, n);
                                     totalRead += n;
+                                    if (terminator >= 0)
+                                    {
+                                        // Anything after the ';' is not ours (e.g.
+                                        // an unsolicited AI-mode frame); it stays
+                                        // unread and the next command's discard
+                                        // clears it.
+                                        return Encoding.ASCII.GetString(buffer, 0, terminator + 1);
+                                    }
+                                    if (totalRead == buffer.Length)
+                                        throw new InvalidOperationException(
+                                            $"No ';' terminator within {MaxResponseBytes} bytes — the CAT stream is desynchronized.");
                                 }
-                                return Encoding.ASCII.GetString(buffer);
                             }, cancellationToken).ConfigureAwait(false);
+
+                            if (reply == RejectReply)
+                                throw new CommandRejectedException();
 
                             // Completed read: capture the wire trace on the
                             // awaiting thread (ASCII round-trips 1:1, so this
@@ -331,9 +386,20 @@ namespace FT891.Core
                                 await Task.Delay(InterCommandDelayMs, cancellationToken).ConfigureAwait(false);
                             // loop — the next attempt re-discards and re-writes
                         }
+                        catch (CommandRejectedException) when (attemptsLeft > 0)
+                        {
+                            attemptsLeft--;
+                            if (InterCommandDelayMs > 0)
+                                await Task.Delay(InterCommandDelayMs, cancellationToken).ConfigureAwait(false);
+                            // loop — the radio may simply have been busy
+                        }
                         catch (TimeoutException ex)
                         {
                             throw FT891Exception.Timeout(command, lastTotalRead, expectedBytes, ex, attemptNo);
+                        }
+                        catch (CommandRejectedException)
+                        {
+                            throw FT891Exception.Rejected(command, attemptNo);
                         }
                     }
                 }

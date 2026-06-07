@@ -17,11 +17,14 @@
        server, so a separate .snupkg would be pointless. -->
   <PropertyGroup>
     <PackageId>FT891.Core</PackageId>
-    <!-- 2.0.0: breaking change — all runtime failures now throw FT891Exception
-         instead of raw TimeoutException / IOException / FormatException etc. -->
-    <Version>2.0.0</Version>
+    <!-- 2.1.0: protocol realignment to the real Yaesu FT-891 CAT spec (1909-C):
+         delimiter-driven reads, corrected frame layouts (IF/OI/MR are 28 bytes,
+         no TX/split flags in IF), TX via TX;, clarifier via RT/RC/RU/RD, and
+         several reshaped APIs (attenuator, dimmer, contour, repeater shift,
+         speech-processor level). -->
+    <Version>2.1.0</Version>
     <Authors>MarkS0485</Authors>
-    <Description>A .NET client for the Yaesu FT-891 transceiver's CAT serial protocol: a count-driven I/O engine, a serial-or-TCP transport abstraction, and an async command interface (ICatInterface / FT891Cat).</Description>
+    <Description>A .NET client for the Yaesu FT-891 transceiver's CAT serial protocol: a delimiter-driven I/O engine aligned to the official CAT reference (1909-C), a serial-or-TCP transport abstraction, and an async command interface (ICatInterface / FT891Cat).</Description>
     <PackageTags>yaesu;ft-891;ft891;cat;hamradio;amateur-radio;transceiver;serial;rs232</PackageTags>
     <RepositoryUrl>https://github.com/MarkS0485/FT891-Interface</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

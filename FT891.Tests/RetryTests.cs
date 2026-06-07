@@ -85,7 +85,7 @@ namespace FT891.Tests
             Assert.Equal(3, transport.Written.Count);              // 1 try + 2 retries
             Assert.All(transport.Written, w => Assert.Equal("FA;", w));
             Assert.Contains("after 3 attempts", ex.Message);
-            Assert.Contains("0/12", ex.Message);
+            Assert.Contains("no reply", ex.Message);
         }
 
         [Fact]
@@ -111,7 +111,50 @@ namespace FT891.Tests
             var ex = await Assert.ThrowsAsync<FT891Exception>(() => cat.GetVfoAFrequencyAsync());
 
             Assert.DoesNotContain("attempts", ex.Message);
-            Assert.Contains("0/12", ex.Message);
+            Assert.Contains("no reply", ex.Message);
+        }
+
+        [Fact]
+        public async Task Partial_reply_is_reported_truthfully()
+        {
+            var transport = new CapturingTransport();
+            var cat = new FT891Cat(transport, interCommandDelayMs: 0);
+            cat.Connect();
+            transport.EnqueueResponse("FA0142");                   // 6 bytes, never terminated
+
+            var ex = await Assert.ThrowsAsync<FT891Exception>(() => cat.GetVfoAFrequencyAsync());
+
+            Assert.Contains("6 byte(s) received", ex.Message);     // not the old, lying "0/12"
+            Assert.Contains("12-byte", ex.Message);
+        }
+
+        [Fact]
+        public async Task Rejections_retry_like_timeouts_then_surface_as_rejected()
+        {
+            var transport = new CapturingTransport();
+            var cat = new FT891Cat(transport, interCommandDelayMs: 0) { TimeoutRetryCount = 1 };
+            cat.Connect();
+            transport.EnqueueResponse("?;");                       // radio rejects the command
+            transport.EnqueueResponse("?;");                       // and the retry
+
+            var ex = await Assert.ThrowsAsync<FT891Exception>(() => cat.GetVfoAFrequencyAsync());
+
+            Assert.Equal(2, transport.Written.Count);              // 1 try + 1 retry
+            Assert.Contains("rejected", ex.Message);
+            Assert.Contains("after 2 attempts", ex.Message);
+        }
+
+        [Fact]
+        public async Task Rejection_recovers_when_a_retry_succeeds()
+        {
+            var transport = new CapturingTransport();
+            var cat = new FT891Cat(transport, interCommandDelayMs: 0) { TimeoutRetryCount = 2 };
+            cat.Connect();
+            transport.EnqueueResponse("?;");                       // busy once
+            transport.EnqueueResponse("FA014250000;");             // then answers
+
+            Assert.Equal(14_250_000, await cat.GetVfoAFrequencyAsync());
+            Assert.Equal(2, transport.Written.Count);
         }
 
         [Fact]

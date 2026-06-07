@@ -203,25 +203,30 @@ namespace FT891.Core
         /// <inheritdoc/>
         public Task WriteMemoryAsync(int ch, long hz, OperatingMode mode, string tag = "",
                                      CancellationToken cancellationToken = default)
-            => string.IsNullOrEmpty(tag)
-               ? Set($"MW{ch:D3}{hz:D9}0{(int)mode:X1}000000;", cancellationToken)
-               : Set($"MT{ch:D3}{hz:D9}0{(int)mode:X1}000000{tag.PadRight(8).Substring(0, 8)};", cancellationToken);
+        {
+            // Payload mirrors the MR answer grid: ch(3) freq(9) clarifier
+            // (+0000) RIT(0) XIT(0) mode VFO(0) tone-mode(0) tone(00) shift(0).
+            string body = $"{ch:D3}{hz:D9}+000000{(int)mode:X1}0000";
+            return string.IsNullOrEmpty(tag)
+               ? Set($"MW{body}0;", cancellationToken)
+               : Set($"MT{body}01{tag.PadRight(12).Substring(0, 12)};", cancellationToken);
+        }
         /// <inheritdoc/>
         public Task<RadioInfo> ReadMemoryAsync(int channel, CancellationToken cancellationToken = default)
             => Get($"MR{channel:D3};", r => new RadioInfo(long.Parse(r.Substring(5, 9)),
-                                                          (OperatingMode)Convert.ToInt32(r.Substring(15, 1), 16),
-                                                          false, 0, false, channel), cancellationToken);
+                                                          (OperatingMode)Convert.ToInt32(r.Substring(21, 1), 16),
+                                                          false, 0, false, int.Parse(r.Substring(2, 3))), cancellationToken);
 
         // TX / PTT
         /// <inheritdoc/>
-        public async Task<bool> IsTransmittingAsync(CancellationToken cancellationToken = default)
-            => (await GetRadioInfoAsync(cancellationToken)).IsTransmitting;
+        public Task<bool> IsTransmittingAsync(CancellationToken cancellationToken = default)
+            => Get("TX;", r => r[2] != '0', cancellationToken);   // 1 = CAT TX, 2 = PTT/keyer TX
         /// <inheritdoc/>
         public Task SetMoxAsync(bool active, CancellationToken cancellationToken = default)
             => Set($"MX{(active ? 1 : 0)};", cancellationToken);
         /// <inheritdoc/>
         public Task<bool> GetSplitAsync(CancellationToken cancellationToken = default)
-            => Get("ST;", r => r[2] == '1', cancellationToken);
+            => Get("ST;", r => r[2] != '0', cancellationToken);   // 1 = split, 2 = split +5 kHz
         /// <inheritdoc/>
         public Task SetSplitAsync(bool on, CancellationToken cancellationToken = default)
             => Set($"ST{(on ? 1 : 0)};", cancellationToken);
@@ -261,10 +266,10 @@ namespace FT891.Core
             => Set($"MG{FT891Ranges.MicGain.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetMonitorLevelAsync(CancellationToken cancellationToken = default)
-            => Get("ML;", r => int.Parse(r.Substring(2, 3)), cancellationToken);
+            => Get("ML1;", r => int.Parse(r.Substring(3, 3)), cancellationToken);   // ML P1=1 selects the level
         /// <inheritdoc/>
         public Task SetMonitorLevelAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"ML{FT891Ranges.MonitorLevel.Clamp(level):D3};", cancellationToken);
+            => Set($"ML1{FT891Ranges.MonitorLevel.Clamp(level):D3};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetSqlLevelAsync(CancellationToken cancellationToken = default)
             => Get("SQ0;", r => int.Parse(r.Substring(3, 3)), cancellationToken);
@@ -274,11 +279,11 @@ namespace FT891.Core
 
         // RF / Antenna
         /// <inheritdoc/>
-        public Task<int> GetRfAttenuatorAsync(CancellationToken cancellationToken = default)
-            => Get("RA;", r => int.Parse(r.Substring(2, 2)), cancellationToken);
+        public Task<bool> GetRfAttenuatorAsync(CancellationToken cancellationToken = default)
+            => Get("RA0;", r => r[3] == '1', cancellationToken);
         /// <inheritdoc/>
-        public Task SetRfAttenuatorAsync(int db, CancellationToken cancellationToken = default)
-            => Set($"RA{db:D2};", cancellationToken);
+        public Task SetRfAttenuatorAsync(bool on, CancellationToken cancellationToken = default)
+            => Set($"RA0{(on ? 1 : 0)};", cancellationToken);     // single fixed ~12 dB stage
         /// <inheritdoc/>
         public Task<bool> GetPreampAsync(CancellationToken cancellationToken = default)
             => Get("PA0;", r => r[3] == '1', cancellationToken);
@@ -330,11 +335,19 @@ namespace FT891.Core
         public Task SetAutoNotchAsync(bool on, CancellationToken cancellationToken = default)
             => Set($"BC0{(on ? 1 : 0)};", cancellationToken);
         /// <inheritdoc/>
-        public Task<(bool On, int Frequency)> GetManualNotchAsync(CancellationToken cancellationToken = default)
-            => Get("BP0;", r => (r[3] == '1', int.Parse(r.Substring(4, 4))), cancellationToken);
+        public async Task<(bool On, int Frequency)> GetManualNotchAsync(CancellationToken cancellationToken = default)
+        {
+            // BP P2 selects: 0 = on/off, 1 = frequency — one round-trip each.
+            bool on   = await Get("BP00;", r => r.Substring(4, 3) != "000", cancellationToken).ConfigureAwait(false);
+            int  freq = await Get("BP01;", r => int.Parse(r.Substring(4, 3)), cancellationToken).ConfigureAwait(false);
+            return (on, freq);
+        }
         /// <inheritdoc/>
-        public Task SetManualNotchAsync(bool on, int frequency, CancellationToken cancellationToken = default)
-            => Set($"BP0{(on ? 1 : 0)}{FT891Ranges.ManualNotchFrequency.Clamp(frequency):D4};", cancellationToken);
+        public async Task SetManualNotchAsync(bool on, int frequency, CancellationToken cancellationToken = default)
+        {
+            await Set($"BP00{(on ? "001" : "000")};", cancellationToken).ConfigureAwait(false);
+            await Set($"BP01{FT891Ranges.ManualNotchFrequency.Clamp(frequency):D3};", cancellationToken).ConfigureAwait(false);
+        }
         /// <inheritdoc/>
         public Task<(bool On, int Shift)> GetIfShiftAsync(CancellationToken cancellationToken = default)
             => Get("IS0;", r => (r[3] == '1', (r[4] == '-' ? -1 : 1) * int.Parse(r.Substring(5, 4))), cancellationToken);
@@ -343,16 +356,24 @@ namespace FT891.Core
             => Set($"IS0{(on ? 1 : 0)}{(shiftHz >= 0 ? "+" : "-")}{Math.Abs(shiftHz):D4};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetBandwidthAsync(CancellationToken cancellationToken = default)
-            => Get("SH0;", r => int.Parse(r.Substring(3, 2)), cancellationToken);
+            => Get("SH0;", r => int.Parse(r.Substring(4, r.Length - 5)), cancellationToken);   // skip "SH0" + on flag
         /// <inheritdoc/>
         public Task SetBandwidthAsync(int index, CancellationToken cancellationToken = default)
-            => Set($"SH0{index:D2};", cancellationToken);
+            => Set($"SH01{index:D2};", cancellationToken);        // the '1' turns the width selection on
         /// <inheritdoc/>
-        public Task<(bool On, int Level, int Bias)> GetContourAsync(CancellationToken cancellationToken = default)
-            => Get("CO0;", r => (r[3] == '1', int.Parse(r.Substring(4, 4)), int.Parse(r.Substring(8, 4))), cancellationToken);
+        public async Task<(bool On, int Frequency)> GetContourAsync(CancellationToken cancellationToken = default)
+        {
+            // CO P2 selects: 00 = on/off, 01 = frequency — one round-trip each.
+            bool on   = await Get("CO00;", r => r.Substring(4, 4) != "0000", cancellationToken).ConfigureAwait(false);
+            int  freq = await Get("CO01;", r => int.Parse(r.Substring(4, 4)), cancellationToken).ConfigureAwait(false);
+            return (on, freq);
+        }
         /// <inheritdoc/>
-        public Task SetContourAsync(bool on, int level, int bias, CancellationToken cancellationToken = default)
-            => Set($"CO0{(on ? 1 : 0)}{level:D4}{bias:D4};", cancellationToken);
+        public async Task SetContourAsync(bool on, int frequencyHz, CancellationToken cancellationToken = default)
+        {
+            await Set($"CO00{(on ? "0001" : "0000")};", cancellationToken).ConfigureAwait(false);
+            await Set($"CO01{FT891Ranges.ContourFrequencyHz.Clamp(frequencyHz):D4};", cancellationToken).ConfigureAwait(false);
+        }
 
         // CW
         /// <inheritdoc/>
@@ -395,21 +416,28 @@ namespace FT891.Core
         public async Task SendCwAsync(string text, CancellationToken cancellationToken = default)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
+            // The FT-891 has no free-text keying command: text is loaded into
+            // keyer memory 1 (clobbering it) and played back with KY6 — the
+            // same mechanism Hamlib uses. 50 chars per memory load.
             text = text.ToUpper();
-            for (int i = 0; i < text.Length; i += 24)
+            for (int i = 0; i < text.Length; i += 50)
             {
-                await Set($"KY{text.Substring(i, Math.Min(24, text.Length - i)).PadRight(24)};", cancellationToken);
-                await Task.Delay(50, cancellationToken);
+                await SetKeyerMemoryAsync(1, text.Substring(i, Math.Min(50, text.Length - i)), cancellationToken);
+                await PlayKeyerMemoryAsync(1, cancellationToken);
             }
         }
         /// <inheritdoc/>
+        public Task PlayKeyerMemoryAsync(int slot, CancellationToken cancellationToken = default)
+            // KY P1: '6'–'9' play keyer memories 1–4, 'A' plays memory 5.
+            => Set($"KY{"6789A"[FT891Ranges.KeyerMemorySlot.Clamp(slot) - 1]};", cancellationToken);
+        /// <inheritdoc/>
         public Task<string> GetKeyerMemoryAsync(int slot, CancellationToken cancellationToken = default)
-            => Get($"KM{FT891Ranges.KeyerMemorySlot.Clamp(slot)};", r => r.Substring(3).TrimEnd(';').Trim(), cancellationToken);
+            => Get($"KM{FT891Ranges.KeyerMemorySlot.Clamp(slot)};", r => r.Substring(3, r.Length - 4).Trim(), cancellationToken);
         /// <inheritdoc/>
         public Task SetKeyerMemoryAsync(int slot, string msg, CancellationToken cancellationToken = default)
             => msg == null
                ? throw new ArgumentNullException(nameof(msg))
-               : Set($"KM{FT891Ranges.KeyerMemorySlot.Clamp(slot)}{msg.PadRight(50).Substring(0, 50)};", cancellationToken);
+               : Set($"KM{FT891Ranges.KeyerMemorySlot.Clamp(slot)}{(msg.Length > 50 ? msg.Substring(0, 50) : msg)};", cancellationToken);
 
         // VOX
         /// <inheritdoc/>
@@ -439,19 +467,27 @@ namespace FT891.Core
         public Task SetSpeechProcessorAsync(bool on, CancellationToken cancellationToken = default)
             => Set($"PR0{(on ? 1 : 0)};", cancellationToken);
         /// <inheritdoc/>
-        public Task<(int Input, int Output)> GetSpeechProcessorLevelAsync(CancellationToken cancellationToken = default)
-            => Get("PL;", r => (int.Parse(r.Substring(2, 3)), int.Parse(r.Substring(5, 3))), cancellationToken);
+        public Task<int> GetSpeechProcessorLevelAsync(CancellationToken cancellationToken = default)
+            => Get("PL;", r => int.Parse(r.Substring(2, 3)), cancellationToken);
         /// <inheritdoc/>
-        public Task SetSpeechProcessorLevelAsync(int input, int output, CancellationToken cancellationToken = default)
-            => Set($"PL{FT891Ranges.SpeechProcessorLevel.Clamp(input):D3}{FT891Ranges.SpeechProcessorLevel.Clamp(output):D3};", cancellationToken);
+        public Task SetSpeechProcessorLevelAsync(int level, CancellationToken cancellationToken = default)
+            => Set($"PL{FT891Ranges.SpeechProcessorLevel.Clamp(level):D3};", cancellationToken);
 
-        // Clarifier
+        // Clarifier — the FT-891 has no CF command. State lives in the IF
+        // frame (sign @14, offset @15–18, RX-clar flag @19); on/off is set
+        // with RT, and the offset with RC (clear) + RU/RD (step up/down by
+        // an absolute amount).
         /// <inheritdoc/>
         public Task<(bool On, int OffsetHz)> GetClarifierAsync(CancellationToken cancellationToken = default)
-            => Get("CF0;", r => (r[3] == '1', (r[4] == '-' ? -1 : 1) * int.Parse(r.Substring(5, 4))), cancellationToken);
+            => Get("IF;", r => (r[19] == '1', (r[14] == '-' ? -1 : 1) * int.Parse(r.Substring(15, 4))), cancellationToken);
         /// <inheritdoc/>
-        public Task SetClarifierAsync(bool on, int offsetHz, CancellationToken cancellationToken = default)
-            => Set($"CF0{(on ? 1 : 0)}{(offsetHz >= 0 ? "+" : "-")}{Math.Abs(offsetHz):D4};", cancellationToken);
+        public async Task SetClarifierAsync(bool on, int offsetHz, CancellationToken cancellationToken = default)
+        {
+            await Set($"RT{(on ? 1 : 0)};", cancellationToken).ConfigureAwait(false);
+            await Set("RC;", cancellationToken).ConfigureAwait(false);
+            if (offsetHz > 0)      await Set($"RU{Math.Min(offsetHz, 9999):D4};", cancellationToken).ConfigureAwait(false);
+            else if (offsetHz < 0) await Set($"RD{Math.Min(-offsetHz, 9999):D4};", cancellationToken).ConfigureAwait(false);
+        }
         /// <inheritdoc/>
         public Task ClarifierUpAsync(int steps, CancellationToken cancellationToken = default)
             => Set($"RU{steps:D4};", cancellationToken);
@@ -471,16 +507,16 @@ namespace FT891.Core
             => Set($"CT0{(on ? 1 : 0)};", cancellationToken);
         /// <inheritdoc/>
         public Task<int> GetCtcssDcsNumberAsync(CancellationToken cancellationToken = default)
-            => Get("CN0;", r => int.Parse(r.Substring(3, 2)), cancellationToken);
+            => Get("CN00;", r => int.Parse(r.Substring(4, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task SetCtcssDcsNumberAsync(int n, CancellationToken cancellationToken = default)
-            => Set($"CN0{FT891Ranges.CtcssDcsNumber.Clamp(n):D2};", cancellationToken);
+            => Set($"CN00{FT891Ranges.CtcssDcsNumber.Clamp(n):D3};", cancellationToken);
         /// <inheritdoc/>
-        public Task<int> GetOffsetAsync(CancellationToken cancellationToken = default)
-            => Get("OS;", r => int.Parse(r.Substring(2, 9)), cancellationToken);
+        public Task<RepeaterShift> GetRepeaterShiftAsync(CancellationToken cancellationToken = default)
+            => Get("OS0;", r => (RepeaterShift)int.Parse(r.Substring(3, 1)), cancellationToken);
         /// <inheritdoc/>
-        public Task SetOffsetAsync(int hz, CancellationToken cancellationToken = default)
-            => Set($"OS{hz:D9};", cancellationToken);
+        public Task SetRepeaterShiftAsync(RepeaterShift shift, CancellationToken cancellationToken = default)
+            => Set($"OS0{(int)shift};", cancellationToken);
 
         // Scan
         /// <inheritdoc/>
@@ -493,7 +529,7 @@ namespace FT891.Core
         // Meters / Status
         /// <inheritdoc/>
         public Task<int> GetSMeterAsync(CancellationToken cancellationToken = default)
-            => Get("SM0;", r => int.Parse(r.Substring(3, 4)), cancellationToken);
+            => Get("SM0;", r => int.Parse(r.Substring(3, 3)), cancellationToken);
         /// <inheritdoc/>
         public Task<MeterReading> ReadMeterAsync(MeterType type, CancellationToken cancellationToken = default)
             => Get($"RM{(int)type};", r => new MeterReading(type, int.Parse(r.Substring(3, 3))), cancellationToken);
@@ -501,30 +537,46 @@ namespace FT891.Core
         public Task<bool> GetBusyAsync(CancellationToken cancellationToken = default)
             => Get("BY;", r => r[2] == '1', cancellationToken);
         /// <inheritdoc/>
-        public Task<RadioInfo> GetRadioInfoAsync(CancellationToken cancellationToken = default)
-            => Get("IF;", r => new RadioInfo(
-                   FrequencyHz:   long.Parse(r.Substring(2, 9)),
+        public async Task<RadioInfo> GetRadioInfoAsync(CancellationToken cancellationToken = default)
+        {
+            // The IF frame carries channel/frequency/clarifier/mode — but no
+            // TX or split flags (IF P10 is the repeater shift). Those need
+            // their own one-byte reads: TX; and ST;.
+            var info = await Get("IF;", r => new RadioInfo(
+                   FrequencyHz:   long.Parse(r.Substring(5, 9)),
                    Mode:          (OperatingMode)Convert.ToInt32(r.Substring(21, 1), 16),
-                   IsTransmitting: r[28] == '1',
+                   IsTransmitting: false,
                    SMeter:        0,
-                   SplitActive:   r[32] == '1',
-                   MemoryChannel: int.Parse(r.Substring(17, 3))), cancellationToken);
+                   SplitActive:   false,
+                   MemoryChannel: int.Parse(r.Substring(2, 3))), cancellationToken).ConfigureAwait(false);
+            bool tx    = await IsTransmittingAsync(cancellationToken).ConfigureAwait(false);
+            bool split = await GetSplitAsync(cancellationToken).ConfigureAwait(false);
+            return info with { IsTransmitting = tx, SplitActive = split };
+        }
         /// <inheritdoc/>
         public Task<string> GetRadioIdAsync(CancellationToken cancellationToken = default)
             => Get("ID;", r => r.Substring(2).TrimEnd(';'), cancellationToken);
         /// <inheritdoc/>
         public Task<RadioInfo> GetOppositeVfoInfoAsync(CancellationToken cancellationToken = default)
-            => Get("OI;", r => new RadioInfo(long.Parse(r.Substring(2, 9)),
+            => Get("OI;", r => new RadioInfo(long.Parse(r.Substring(5, 9)),
                                              (OperatingMode)Convert.ToInt32(r.Substring(21, 1), 16),
-                                             false, 0, false, 0), cancellationToken);
+                                             false, 0, false, int.Parse(r.Substring(2, 3))), cancellationToken);
 
         // Display / UI
         /// <inheritdoc/>
-        public Task<int> GetDimmerAsync(CancellationToken cancellationToken = default)
-            => Get("DA0;", r => int.Parse(r.Substring(3, 1)), cancellationToken);
+        public Task<DimmerSettings> GetDimmerAsync(CancellationToken cancellationToken = default)
+            => Get("DA;", r => new DimmerSettings(int.Parse(r.Substring(2, 2)),
+                                                  int.Parse(r.Substring(4, 2)),
+                                                  int.Parse(r.Substring(6, 2)),
+                                                  int.Parse(r.Substring(8, 2))), cancellationToken);
         /// <inheritdoc/>
-        public Task SetDimmerAsync(int level, CancellationToken cancellationToken = default)
-            => Set($"DA0{FT891Ranges.DimmerLevel.Clamp(level)};", cancellationToken);
+        public Task SetDimmerAsync(DimmerSettings settings, CancellationToken cancellationToken = default)
+            => settings == null
+               ? throw new ArgumentNullException(nameof(settings))
+               : Set($"DA{FT891Ranges.LcdContrast.Clamp(settings.LcdContrast):D2}" +
+                     $"{FT891Ranges.BacklightLevel.Clamp(settings.BacklightLevel):D2}" +
+                     $"{FT891Ranges.DimmerLevel.Clamp(settings.LcdLevel):D2}" +
+                     $"{FT891Ranges.TxBusyLevel.Clamp(settings.TxBusyLevel):D2};", cancellationToken);
         /// <inheritdoc/>
         public Task<bool> GetLockAsync(CancellationToken cancellationToken = default)
             => Get("LK;", r => r[2] == '1', cancellationToken);

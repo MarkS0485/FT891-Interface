@@ -54,7 +54,7 @@ namespace FT891.Tests
 
             await cat.SetMonitorLevelAsync(100);
 
-            Assert.Equal("ML100;", cat.LastCommand);
+            Assert.Equal("ML1100;", cat.LastCommand);
             Assert.Equal(string.Empty, cat.LastResponse);
             Assert.Empty(cat.LastResponseBytes());
             Assert.Equal(0, received);                 // nothing was taken off the wire

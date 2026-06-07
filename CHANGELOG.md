@@ -3,6 +3,50 @@
 All notable changes, at the highest level. Versions follow the GitHub Release
 tags; packages publish to NuGet.org and GitHub Packages on each release.
 
+## [2.1.0] — 2026-06-07
+
+Protocol realignment to the **real** Yaesu FT-891 CAT spec. The 2.0.0 frame
+layouts were validated only against the project's own simulator and diverged
+from the radio on ~17 commands, which is why apps saw permanent `IF;`
+timeouts, a red wall in function tests, and needed enormous serial timeouts.
+Every frame is now aligned to the official **FT-891 CAT Operation Reference
+Book (1909-C)**, cross-checked against Hamlib. ⚠️ **Several API signatures
+changed shape — see the CHANGED list before upgrading.**
+
+- **CHANGED:** Engine reads replies to the `;` terminator instead of counting
+  bytes — wrong-length stalls are impossible by construction, and the
+  variable-length `KM` reply now works
+- **FIXED:** `IF`/`OI`/`MR` are 28-byte frames (channel @2, frequency @5,
+  mode @21) — not the invented 34/30-byte layouts; `GetRadioInfoAsync` and
+  `RadioMonitor` no longer time out on every poll (the cause of the
+  "needs a 1500 ms timeout" symptom)
+- **FIXED:** TX state has no flag inside `IF` — `IsTransmittingAsync` now
+  reads `TX;`; `GetRadioInfoAsync` composes `IF;` + `TX;` + `ST;`
+- **FIXED:** Timeout errors report the true partial byte count (previously
+  always "0/N" because `SerialPort.Read` throws instead of returning 0)
+- **ADDED:** `?;` (command rejected) is recognised, retried like a timeout,
+  and surfaced as a descriptive `FT891Exception`
+- **ADDED:** `PlayKeyerMemoryAsync` (`KY6;`–`KYA;`); `SendCwAsync` now goes
+  through keyer memory 1 (the FT-891 has no free-text keying command)
+- **CHANGED:** `GetRfAttenuatorAsync`/`Set` are now `bool` (single fixed stage,
+  `RA0…;`); monitor level uses `ML1…;`; CTCSS tone number is 3-digit
+- **CHANGED:** `GetOffsetAsync`/`SetOffsetAsync` → `GetRepeaterShiftAsync`/
+  `SetRepeaterShiftAsync` with a `RepeaterShift` enum (the radio reports a
+  direction, not a 9-digit offset)
+- **CHANGED:** `GetDimmerAsync`/`SetDimmerAsync` use a `DimmerSettings` record —
+  the real `DA` frame carries four 2-digit fields
+- **CHANGED:** Contour is on/off + frequency via `CO00;`/`CO01;` (no "bias");
+  manual notch reads/writes via `BP00;`/`BP01;`; speech-processor level is a
+  single value; clarifier reads from `IF` and sets via `RT`/`RC`/`RU`/`RD`
+  (the FT-891 has no `CF` command)
+- **CHANGED:** `FT891Ranges` corrected to the manual — RF gain 0–30, mic gain
+  0–100, squelch 0–100, monitor 0–100, notch 1–320, delays 30–3000 ms
+- **CHANGED:** Memory writes (`MW`/`MT`) build the full 28/41-byte grids; the
+  `MT` tag is 12 characters
+- **CHANGED:** Simulator emits the real 1909-C frames and answers `?;` to
+  rejected commands; tests now validate against the manual's grids, not the
+  code's own assumptions
+
 ## [2.0.0] — 2026-06-06
 
 - **ADDED:** One exception type for everything — `FT891Exception`, with the original error preserved as `InnerException`

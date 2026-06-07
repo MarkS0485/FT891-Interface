@@ -42,10 +42,10 @@ namespace FT891.Tests
         }
 
         [Theory]
-        [InlineData(0,  "NL0001;")] // below 1  -> 1
+        [InlineData(-1, "NL0000;")] // below 0  -> 0
         [InlineData(5,  "NL0005;")]
         [InlineData(99, "NL0010;")] // above 10 -> 10
-        public async Task SetNoiseBlankerLevel_clamps_1_to_10(int level, string expected)
+        public async Task SetNoiseBlankerLevel_clamps_0_to_10(int level, string expected)
         {
             var (cat, io) = NewClient();
             await cat.SetNoiseBlankerLevelAsync(level);
@@ -75,10 +75,10 @@ namespace FT891.Tests
         }
 
         [Theory]
-        [InlineData(0,    "SD0001;")] // below 1    -> 1
+        [InlineData(0,    "SD0030;")] // below 30   -> 30
         [InlineData(300,  "SD0300;")]
-        [InlineData(9999, "SD2500;")] // above 2500 -> 2500
-        public async Task SetSemiBreakInDelay_clamps_1_to_2500(int ms, string expected)
+        [InlineData(9999, "SD3000;")] // above 3000 -> 3000
+        public async Task SetSemiBreakInDelay_clamps_30_to_3000(int ms, string expected)
         {
             var (cat, io) = NewClient();
             await cat.SetSemiBreakInDelayAsync(ms);
@@ -86,8 +86,8 @@ namespace FT891.Tests
         }
 
         [Theory]
-        [InlineData(99, "CN049;")] // above 49 -> 49
-        [InlineData(12, "CN012;")]
+        [InlineData(99, "CN00049;")] // above 49 -> 49
+        [InlineData(12, "CN00012;")]
         public async Task SetCtcssDcsNumber_clamps_to_49(int n, string expected)
         {
             var (cat, io) = NewClient();
@@ -96,19 +96,19 @@ namespace FT891.Tests
         }
 
         [Fact]
-        public async Task SetSpeechProcessorLevel_clamps_both_fields_0_to_100()
+        public async Task SetSpeechProcessorLevel_clamps_0_to_100()
         {
             var (cat, io) = NewClient();
-            await cat.SetSpeechProcessorLevelAsync(999, -10);
-            Assert.Equal("PL100000;", io.Last);
+            await cat.SetSpeechProcessorLevelAsync(999);
+            Assert.Equal("PL100;", io.Last);
         }
 
         [Fact]
-        public async Task SetManualNotch_clamps_frequency_1_to_3200()
+        public async Task SetManualNotch_clamps_frequency_1_to_320()
         {
             var (cat, io) = NewClient();
             await cat.SetManualNotchAsync(true, 99999);
-            Assert.Equal("BP013200;", io.Last);
+            Assert.Equal("BP01320;", io.Last);
         }
 
         [Fact]
@@ -129,11 +129,12 @@ namespace FT891.Tests
         }
 
         [Fact]
-        public async Task WriteMemory_without_tag_builds_the_MW_frame()
+        public async Task WriteMemory_without_tag_builds_the_28_byte_MW_frame()
         {
             var (cat, io) = NewClient();
             await cat.WriteMemoryAsync(5, 14_250_000, OperatingMode.USB);
-            Assert.Equal("MW005" + "014250000" + "0" + "2" + "000000" + ";", io.Last);
+            Assert.Equal("MW005" + "014250000" + "+0000" + "00" + "2" + "00000" + ";", io.Last);
+            Assert.Equal(28, io.Last.Length);
         }
     }
 }

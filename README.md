@@ -38,15 +38,20 @@ So: a solid joint effort.
 
 ### Status & caveats
 
-- ✅ It **builds** (zero warnings), and the test suite runs green — **269 tests**.
+- ✅ It **builds** (zero warnings), and the test suite runs green — **288 tests**.
 - ✅ **Proven on real hardware** — see [the video below](#proven-on-real-hardware).
   (Originally shipped verified against the simulator only.)
-- ✅ **v2.0.0 released** — error handling done properly (one `FT891Exception`
+- ✅ **v2.1.0 released** — the CAT protocol realigned to the official Yaesu
+  **FT-891 CAT Reference Book (1909-C)** after on-air use exposed frame-layout
+  faults in 2.0.0: the engine now reads to the `;` terminator, `IF`/`OI`/`MR`
+  use the real 28-byte grids, TX state reads via `TX;`, and `RadioMonitor`
+  events work against the physical radio. Details in
+  [CHANGELOG.md](CHANGELOG.md).
+- ✅ **v2.0.0** — error handling done properly (one `FT891Exception`
   for everything), CancellationTokens throughout, opt-in timeout retry,
   non-blocking I/O that never freezes a UI, wire tracing, formatting/range
   helpers, a `RadioMonitor` for event-driven apps, and full IntelliSense.
-  The whole list lives in [CHANGELOG.md](CHANGELOG.md). All 1.x packages are
-  **deprecated**.
+  All 1.x packages are **deprecated**.
 
 Good luck with what you're building — a tidy interface in the framework you're
 comfortable with should help.
@@ -63,6 +68,20 @@ pulled the library, followed the [wiki](https://github.com/MarkS0485/FT891-Inter
 and it just worked. Proof:
 
 [![FT891-Interface running against a real FT-891](https://img.youtube.com/vi/tXpEF4dQyqo/maxresdefault.jpg)](https://youtu.be/tXpEF4dQyqo?t=5100)
+
+Extended **on-air use** then put the whole command surface through its paces
+and exposed faults the basic frequency/mode demo hadn't reached: a set of
+frame layouts that diverged from the real radio's CAT reference (permanent
+`IF;` poll timeouts, failed function tests, dead monitor events, and clients
+needing huge serial timeouts to limp along). The function-test grid told the
+story — every green tile was a command whose frame happened to match the real
+radio, every red one a divergence:
+
+![Function-test grid against a real FT-891 before v2.1.0 — red tiles are the commands whose frames diverged from the radio](docs/images/function-tests-before-2.1.0.png)
+
+**All of them are fixed in v2.1.0** — every frame is now aligned to the
+official Yaesu 1909-C reference (cross-checked against Hamlib), and the
+rebuilt client worked first time, out of the box, on the air.
 
 ---
 
@@ -100,7 +119,7 @@ paid once instead of on every call. That's the whole trick; everything else is g
 | Project | Type | What it is | Docs |
 |---|---|---|---|
 | **FT891.Core** | Class library | The CAT client, protocol engine, command table, and transport abstraction. | [FT891.Core/README.md](FT891.Core/README.md) |
-| **FT891.Simulator** | Console app | A virtual FT-891 that listens on TCP and behaves like the real radio (validates frames, holds state, answers reads, drops junk). | [FT891.Simulator/README.md](FT891.Simulator/README.md) |
+| **FT891.Simulator** | Console app | A virtual FT-891 that listens on TCP and behaves like the real radio (validates frames per the 1909-C grids, holds state, answers reads, rejects junk with `?;`). | [FT891.Simulator/README.md](FT891.Simulator/README.md) |
 | **FT891.Demo** | Console app | A keyboard-driven playground — live front panel, band scanner, and a spectrum/waterfall — driving the virtual radio over CAT. | [FT891.Demo/README.md](FT891.Demo/README.md) |
 | **FT891.Tests** | xUnit tests | Spec checks, protocol-format spot-checks, and full loopback round-trips against the in-process simulator. | [FT891.Tests/README.md](FT891.Tests/README.md) |
 
@@ -118,7 +137,7 @@ paid once instead of on every call. That's the whole trick; everything else is g
                           └──────────┬──────────┘   (every method a one-liner)
                                      │  TransceiveAsync(command, expectedBytes, ct)
                           ┌──────────▼──────────┐
-                          │    CatSerialEngine   │  count-driven I/O, one lock
+                          │    CatSerialEngine   │  read-to-';' I/O, one lock
                           └──────────┬──────────┘
                                      │  ICatTransport
                    ┌─────────────────┴─────────────────┐
@@ -151,7 +170,9 @@ socket — which is exactly what the integration tests exploit.
 | Read mode | `MD0;` | `MD02;` (2 = USB) |
 | Set mode to CW | `MD03;` | *(none)* |
 
-A real radio silently ignores anything malformed — and so does the simulator.
+A real radio answers `?;` to anything it rejects (unknown command, malformed
+parameter, busy) — and so does the simulator. The library surfaces that as a
+descriptive `FT891Exception` after optional retries.
 
 ---
 
@@ -284,12 +305,15 @@ FT891.sln
 
 ## Notable design points
 
-* **One method, byte-count driven.** `CatSerialEngine.TransceiveAsync` is the
-  only place that does I/O. It looks up the expected reply length in `CatSpec`
-  and reads exactly that many bytes — no fragile delimiter scanning.
-* **`CatSpec` is the single source of truth.** 58 commands, each mapped to its
-  exact reply length (prefix + payload + `;`). The lengths were reconciled
-  against the actual frame formats so the count-driven reader always lines up.
+* **One method, terminator-driven.** `CatSerialEngine.TransceiveAsync` is the
+  only place that does I/O. Every CAT reply ends in `;`, so the engine reads to
+  that terminator — a wrong length can never stall a read, and variable-length
+  replies (`KM`) just work.
+* **`CatSpec` is the single source of truth.** Each command is mapped to its
+  documented reply length (prefix + payload + `;`) per the official Yaesu
+  **FT-891 CAT Reference Book (1909-C)**, cross-checked against Hamlib.
+  Presence in the table = "this command replies"; the value feeds error
+  messages.
 * **Self-pacing engine.** The library is faster than the radio: command bursts
   (polling loops) can outrun it and trigger races. The engine enforces a
   minimum gap between consecutive commands — `InterCommandDelayMs`, default

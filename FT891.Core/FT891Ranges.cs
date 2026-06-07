@@ -52,46 +52,58 @@ namespace FT891.Core
         public static readonly IntRange AfGain = new IntRange(0, 255);
 
         /// <summary>RF gain (<see cref="ICatInterface.SetRfGainAsync"/>).</summary>
-        public static readonly IntRange RfGain = new IntRange(0, 255);
+        public static readonly IntRange RfGain = new IntRange(0, 30);
 
         /// <summary>Microphone gain (<see cref="ICatInterface.SetMicGainAsync"/>).</summary>
-        public static readonly IntRange MicGain = new IntRange(0, 255);
+        public static readonly IntRange MicGain = new IntRange(0, 100);
 
         /// <summary>TX monitor level (<see cref="ICatInterface.SetMonitorLevelAsync"/>).</summary>
-        public static readonly IntRange MonitorLevel = new IntRange(0, 255);
+        public static readonly IntRange MonitorLevel = new IntRange(0, 100);
 
         /// <summary>Squelch level (<see cref="ICatInterface.SetSqlLevelAsync"/>).</summary>
-        public static readonly IntRange SquelchLevel = new IntRange(0, 255);
+        public static readonly IntRange SquelchLevel = new IntRange(0, 100);
 
         /// <summary>DSP noise reduction level (<see cref="ICatInterface.SetNoiseReductionLevelAsync"/>).</summary>
         public static readonly IntRange NoiseReductionLevel = new IntRange(1, 15);
 
         /// <summary>Noise blanker level (<see cref="ICatInterface.SetNoiseBlankerLevelAsync"/>).</summary>
-        public static readonly IntRange NoiseBlankerLevel = new IntRange(1, 10);
+        public static readonly IntRange NoiseBlankerLevel = new IntRange(0, 10);
 
         /// <summary>Manual notch frequency setting, ×10 Hz steps (<see cref="ICatInterface.SetManualNotchAsync"/>).</summary>
-        public static readonly IntRange ManualNotchFrequency = new IntRange(1, 3200);
+        public static readonly IntRange ManualNotchFrequency = new IntRange(1, 320);
+
+        /// <summary>Contour filter frequency in Hz (<see cref="ICatInterface.SetContourAsync"/>).</summary>
+        public static readonly IntRange ContourFrequencyHz = new IntRange(10, 3200);
 
         /// <summary>CW keyer speed in WPM (<see cref="ICatInterface.SetKeySpeedAsync"/>).</summary>
         public static readonly IntRange KeySpeedWpm = new IntRange(4, 60);
 
         /// <summary>Semi break-in delay in ms (<see cref="ICatInterface.SetSemiBreakInDelayAsync"/>).</summary>
-        public static readonly IntRange SemiBreakInDelayMs = new IntRange(1, 2500);
+        public static readonly IntRange SemiBreakInDelayMs = new IntRange(30, 3000);
 
         /// <summary>VOX gain (<see cref="ICatInterface.SetVoxGainAsync"/>).</summary>
         public static readonly IntRange VoxGain = new IntRange(0, 100);
 
         /// <summary>VOX delay in ms (<see cref="ICatInterface.SetVoxDelayAsync"/>).</summary>
-        public static readonly IntRange VoxDelayMs = new IntRange(0, 3000);
+        public static readonly IntRange VoxDelayMs = new IntRange(30, 3000);
 
-        /// <summary>Speech processor input/output level (<see cref="ICatInterface.SetSpeechProcessorLevelAsync"/>).</summary>
+        /// <summary>Speech processor level (<see cref="ICatInterface.SetSpeechProcessorLevelAsync"/>).</summary>
         public static readonly IntRange SpeechProcessorLevel = new IntRange(0, 100);
 
-        /// <summary>CTCSS/DCS tone table index (<see cref="ICatInterface.SetCtcssDcsNumberAsync"/>).</summary>
+        /// <summary>CTCSS tone table index (<see cref="ICatInterface.SetCtcssDcsNumberAsync"/>).</summary>
         public static readonly IntRange CtcssDcsNumber = new IntRange(0, 49);
 
-        /// <summary>Display dimmer level (<see cref="ICatInterface.SetDimmerAsync"/>).</summary>
+        /// <summary>LCD contrast (<c>DA</c> P1, <see cref="ICatInterface.SetDimmerAsync"/>).</summary>
+        public static readonly IntRange LcdContrast = new IntRange(1, 15);
+
+        /// <summary>Backlight dimmer level (<c>DA</c> P2, <see cref="ICatInterface.SetDimmerAsync"/>).</summary>
+        public static readonly IntRange BacklightLevel = new IntRange(1, 15);
+
+        /// <summary>LCD dimmer level (<c>DA</c> P3, <see cref="ICatInterface.SetDimmerAsync"/>).</summary>
         public static readonly IntRange DimmerLevel = new IntRange(0, 15);
+
+        /// <summary>TX/BUSY indicator dimmer level (<c>DA</c> P4, <see cref="ICatInterface.SetDimmerAsync"/>).</summary>
+        public static readonly IntRange TxBusyLevel = new IntRange(0, 15);
 
         /// <summary>CW keyer memory slot (<see cref="ICatInterface.GetKeyerMemoryAsync"/> /
         /// <see cref="ICatInterface.SetKeyerMemoryAsync"/>). Distinct from

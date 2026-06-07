@@ -26,17 +26,19 @@ namespace FT891.Simulator
         public int  TxPower  = 50;
         public bool Split = false;
         public bool Transmitting = false;
+        public bool Mox = false;
         public bool Busy = false;
 
         // Audio
-        public int AfGain       = 80;
-        public int RfGain       = 200;
-        public int MicGain      = 50;
-        public int MonitorLevel = 0;
-        public int SqlLevel     = 0;
+        public int  AfGain       = 80;
+        public int  RfGain       = 20;     // real range 0–30
+        public int  MicGain      = 50;
+        public bool MonitorOn    = false;  // ML0
+        public int  MonitorLevel = 0;      // ML1, 0–100
+        public int  SqlLevel     = 0;
 
         // RF / antenna
-        public int        RfAttenuator = 0;
+        public bool       Attenuator = false;   // single fixed stage (RA0)
         public bool       Preamp = false;
         public TunerState Tuner  = TunerState.Off;
 
@@ -48,13 +50,13 @@ namespace FT891.Simulator
         public int  NoiseBlankerLevel   = 1;
         public bool AutoNotch           = false;
         public bool ManualNotch         = false;
-        public int  ManualNotchFreq     = 10;
+        public int  ManualNotchFreq     = 100;   // ×10 Hz units, 1–320
         public bool IfShiftOn           = false;
         public int  IfShift             = 0;
+        public bool BandwidthOn         = false; // SH on-flag
         public int  Bandwidth           = 0;
         public bool Contour             = false;
-        public int  ContourLevel        = 0;
-        public int  ContourBias         = 0;
+        public int  ContourFreq         = 1500;  // Hz, 10–3200
 
         // CW
         public int         KeySpeed         = 20;
@@ -72,23 +74,26 @@ namespace FT891.Simulator
 
         // Speech processor
         public bool SpeechProcessor = false;
-        public int  SpeechInput     = 50;
-        public int  SpeechOutput    = 50;
+        public int  SpeechLevel     = 50;   // PL — single 3-digit value
 
-        // Clarifier
-        public bool Clarifier       = false;
+        // Clarifier (RT/XT on-off; RC/RU/RD move the offset)
+        public bool RxClarifier     = false;
+        public bool TxClarifier     = false;
         public int  ClarifierOffset = 0;
 
         // CTCSS / repeater
-        public bool Ctcss       = false;
-        public int  CtcssNumber = 0;
-        public int  Offset      = 0;
+        public bool          Ctcss       = false;
+        public int           CtcssNumber = 0;          // 3-digit tone index
+        public RepeaterShift Shift       = RepeaterShift.Simplex;
 
         // Scan
         public ScanMode Scan = ScanMode.Off;
 
-        // Display / UI
-        public int  Dimmer   = 5;
+        // Display / UI (DA — four 2-digit fields)
+        public int  LcdContrast    = 8;
+        public int  BacklightLevel = 8;
+        public int  LcdLevel       = 8;
+        public int  TxBusyLevel    = 8;
         public bool Lock     = false;
         public bool FastStep = false;
         public bool AutoInfo = false;

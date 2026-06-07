@@ -61,7 +61,7 @@ namespace FT891.Tests
             var ex = await Assert.ThrowsAsync<FT891Exception>(() => cat.GetVfoAFrequencyAsync());
 
             Assert.Contains("FA;", ex.Message);
-            Assert.Contains("0/12", ex.Message);                // engine's count-driven message
+            Assert.Contains("no reply", ex.Message);            // nothing arrived at all
             Assert.False(ex.InnerException is FT891Exception);  // single wrap, no nesting
         }
 

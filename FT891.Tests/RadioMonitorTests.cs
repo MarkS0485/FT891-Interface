@@ -68,28 +68,28 @@ namespace FT891.Tests
             }
         }
 
-        // Build a valid 34-byte IF frame from the parse offsets:
-        // freq D9 at 2-10, channel D3 at 17-19, mode hex at 21, TX at 28,
-        // split at 32, ';' at 33, '0' filler elsewhere.
-        private static string If(long freq, OperatingMode mode, bool tx, bool split, int channel)
+        // Build a valid 28-byte IF frame per the real 1909-C grid:
+        // channel D3 at 2-4, freq D9 at 5-13, clarifier "+0000" + flags at
+        // 14-20, mode hex at 21, then VFO/CTCSS/fixed/shift and ';' at 27.
+        // TX and split are NOT part of IF — they answer via TX;/ST;.
+        private static string If(long freq, OperatingMode mode, int channel)
         {
-            var c = new char[34];
-            for (int i = 0; i < 34; i++) c[i] = '0';
-            c[0] = 'I'; c[1] = 'F';
-            string f = freq.ToString("D9");
-            for (int i = 0; i < 9; i++) c[2 + i] = f[i];
-            string ch = channel.ToString("D3");
-            for (int i = 0; i < 3; i++) c[17 + i] = ch[i];
-            c[21] = ((int)mode).ToString("X")[0];
-            c[28] = tx ? '1' : '0';
-            c[32] = split ? '1' : '0';
-            c[33] = ';';
-            var frame = new string(c);
-            Assert.Equal(34, frame.Length);
+            string frame = "IF" + channel.ToString("D3") + freq.ToString("D9")
+                         + "+0000" + "00" + ((int)mode).ToString("X1") + "000" + "00;";
+            Assert.Equal(28, frame.Length);
             return frame;
         }
 
-        private static string Sm(int raw) => "SM0" + raw.ToString("D4") + ";";
+        // The monitor's GetRadioInfoAsync poll is IF; + TX; + ST; — set all three.
+        private static void SetStatus(LockingCatTransport transport, long freq, OperatingMode mode,
+                                      bool tx, bool split, int channel)
+        {
+            transport.SetResponse("IF", If(freq, mode, channel));
+            transport.SetResponse("TX", tx ? "TX2;" : "TX0;");
+            transport.SetResponse("ST", split ? "ST1;" : "ST0;");
+        }
+
+        private static string Sm(int raw) => "SM0" + raw.ToString("D3") + ";";
 
         private static FT891Cat Radio(out LockingCatTransport transport)
         {
@@ -110,7 +110,7 @@ namespace FT891.Tests
         public async Task First_poll_raises_full_baseline_and_StateChanged_last()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, tx: false, split: true, channel: 25));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, tx: false, split: true, channel: 25);
 
             using var monitor = new RadioMonitor(radio) { PollIntervalMs = 10, UseSynchronizationContext = false };
             long freq = 0; var mode = OperatingMode.LSB; bool? tx = null, split = null; int ch = -1;
@@ -139,7 +139,7 @@ namespace FT891.Tests
         public async Task Changed_frequency_raises_FrequencyChanged_but_not_ModeChanged()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
 
             using var monitor = new RadioMonitor(radio) { PollIntervalMs = 10, UseSynchronizationContext = false };
             int freqRaises = 0, modeRaises = 0;
@@ -150,7 +150,7 @@ namespace FT891.Tests
             monitor.Start();
 
             await WaitFor(gate, "baseline");
-            transport.SetResponse("IF", If(7_100_000, OperatingMode.USB, false, false, 1));
+            transport.SetResponse("IF", If(7_100_000, OperatingMode.USB, 1));
             await WaitFor(gate, "frequency-change StateChanged");
 
             Assert.Equal(2, freqRaises);     // baseline + the change
@@ -162,7 +162,7 @@ namespace FT891.Tests
         public async Task Unchanged_state_raises_nothing_after_the_baseline()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
 
             using var monitor = new RadioMonitor(radio) { PollIntervalMs = 10, UseSynchronizationContext = false };
             int stateRaises = 0;
@@ -181,7 +181,7 @@ namespace FT891.Tests
         public async Task SMeter_raises_on_change_only_and_enriches_the_snapshot()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
             transport.SetResponse("SM", Sm(100));
 
             using var monitor = new RadioMonitor(radio)
@@ -220,7 +220,7 @@ namespace FT891.Tests
             monitor.Start();
 
             await WaitFor(errorGate, "MonitorError");
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
             await WaitFor(stateGate, "recovery StateChanged");   // the loop kept going
 
             await monitor.StopAsync();
@@ -230,7 +230,7 @@ namespace FT891.Tests
         public async Task Stop_StopAsync_and_restart_work()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
 
             using var monitor = new RadioMonitor(radio) { PollIntervalMs = 10, UseSynchronizationContext = false };
             var gate = new SemaphoreSlim(0);
@@ -251,7 +251,7 @@ namespace FT891.Tests
         public void Start_while_running_throws()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
             using var monitor = new RadioMonitor(radio) { PollIntervalMs = 10, UseSynchronizationContext = false };
             monitor.Start();
             Assert.Throws<InvalidOperationException>(() => monitor.Start());
@@ -271,7 +271,7 @@ namespace FT891.Tests
         public void Config_setters_throw_while_running_and_interval_clamps()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
             using var monitor = new RadioMonitor(radio) { UseSynchronizationContext = false };
 
             monitor.PollIntervalMs = 1;
@@ -300,7 +300,7 @@ namespace FT891.Tests
         public async Task Events_marshal_through_the_captured_SynchronizationContext()
         {
             using var radio = Radio(out var transport);
-            transport.SetResponse("IF", If(14_250_000, OperatingMode.USB, false, false, 1));
+            SetStatus(transport, 14_250_000, OperatingMode.USB, false, false, 1);
 
             var recording = new RecordingContext();
             var previous = SynchronizationContext.Current;

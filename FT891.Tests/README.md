@@ -64,25 +64,26 @@ the outbound query and the parsed value**. Covers every parse shape:
 
 * plain and selector-offset integers (`FB`→Hz, `PC`→W, `AG0`→level, `SM0`→S-meter);
 * booleans at index `[2]` and `[3]` (`ST`, `PA`, `PS`, `BY`, `LK`);
-* enums incl. the hex mode digit (`MD`, `GT`, `SC`, `BI`);
-* sign+magnitude (`IS` IF-shift, `CF` clarifier) and packed tuples (`BP`, `CO`, `PL`);
-* the 34-byte `IF` status record and the 28-byte `MR` memory block;
-* strings (`ID`, trimmed keyer memory) and `RM` meter readings.
+* enums incl. the hex mode digit (`MD`, `GT`, `SC`, `BI`) and `OS` repeater shift;
+* sign+magnitude (`IS` IF-shift, clarifier-from-`IF`) and the dual-query
+  reads (`BP00`/`BP01` notch, `CO00`/`CO01` contour);
+* the real 28-byte `IF`/`MR` status grids (plus the `TX;`/`ST;` follow-ups);
+* strings (`ID`, variable-length keyer memory) and `RM` meter readings.
 
 ### `ClampingTests.cs` — range limiting
 
 Confirms each setter clamps to the radio's documented limits (via `Num.Clamp`) and
-pads to the right field width: key speed 4–60, NR 1–15, NB 1–10, AF 0–255, VOX
-0–100, break-in delay 1–2500, CTCSS 0–49, speech levels 0–100, manual-notch
-1–3200, keyer-memory slot 1–5 with 50-char message truncation, plus the `MW`
+pads to the right field width: key speed 4–60, NR 1–15, NB 0–10, AF 0–255, VOX
+0–100, break-in delay 30–3000, CTCSS 0–49, speech level 0–100, manual-notch
+1–320, keyer-memory slot 1–5 with 50-char message truncation, plus the `MW`
 memory-write frame.
 
-### `CatSpecConsistencyTests.cs` — the count-driven invariant
+### `CatSpecConsistencyTests.cs` — the spec stays truthful
 
-Pins that each declared `CatSpec.ResponseLength` equals the real frame width the
-client builds/parses — including the five lengths the
-[Core README](../FT891.Core/README.md) notes were corrected (`FA`, `IS`, `CO`,
-`KM`, `IF`).
+Pins that each declared `CatSpec.ResponseLength` equals the frame width
+documented in the Yaesu 1909-C reference (sample frames written out
+field-by-field per the manual's grids), including the 28-byte `IF`/`OI`/`MR`
+invariant and the variable-length `KM` maximum.
 
 ### `SimulatorIntegrationTests.cs` — end-to-end over TCP
 

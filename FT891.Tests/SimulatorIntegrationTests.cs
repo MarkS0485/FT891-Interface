@@ -104,13 +104,13 @@ namespace FT891.Tests
         public async Task Audio_levels_roundtrip()
         {
             await _cat.SetAfGainAsync(120);
-            await _cat.SetRfGainAsync(210);
+            await _cat.SetRfGainAsync(25);          // real RG range is 0–30
             await _cat.SetMicGainAsync(45);
             await _cat.SetMonitorLevelAsync(30);
             await _cat.SetSqlLevelAsync(15);
 
             Assert.Equal(120, await _cat.GetAfGainAsync());
-            Assert.Equal(210, await _cat.GetRfGainAsync());
+            Assert.Equal(25,  await _cat.GetRfGainAsync());
             Assert.Equal(45,  await _cat.GetMicGainAsync());
             Assert.Equal(30,  await _cat.GetMonitorLevelAsync());
             Assert.Equal(15,  await _cat.GetSqlLevelAsync());
@@ -120,8 +120,10 @@ namespace FT891.Tests
         [Fact]
         public async Task RfAttenuator_roundtrip()
         {
-            await _cat.SetRfAttenuatorAsync(12);
-            Assert.Equal(12, await _cat.GetRfAttenuatorAsync());
+            await _cat.SetRfAttenuatorAsync(true);
+            Assert.True(await _cat.GetRfAttenuatorAsync());
+            await _cat.SetRfAttenuatorAsync(false);
+            Assert.False(await _cat.GetRfAttenuatorAsync());
         }
 
         [Fact]
@@ -199,11 +201,10 @@ namespace FT891.Tests
         [Fact]
         public async Task Contour_roundtrip()
         {
-            await _cat.SetContourAsync(true, 100, 50);
-            var (on, level, bias) = await _cat.GetContourAsync();
+            await _cat.SetContourAsync(true, 1500);
+            var (on, frequency) = await _cat.GetContourAsync();
             Assert.True(on);
-            Assert.Equal(100, level);
-            Assert.Equal(50, bias);
+            Assert.Equal(1500, frequency);
         }
 
         // ---- CW ----
@@ -250,11 +251,9 @@ namespace FT891.Tests
         public async Task SpeechProcessor_roundtrip()
         {
             await _cat.SetSpeechProcessorAsync(true);
-            await _cat.SetSpeechProcessorLevelAsync(30, 40);
+            await _cat.SetSpeechProcessorLevelAsync(35);
             Assert.True(await _cat.GetSpeechProcessorAsync());
-            var (input, output) = await _cat.GetSpeechProcessorLevelAsync();
-            Assert.Equal(30, input);
-            Assert.Equal(40, output);
+            Assert.Equal(35, await _cat.GetSpeechProcessorLevelAsync());
         }
 
         // ---- Clarifier ----
@@ -273,11 +272,11 @@ namespace FT891.Tests
         {
             await _cat.SetCtcssAsync(true);
             await _cat.SetCtcssDcsNumberAsync(11);
-            await _cat.SetOffsetAsync(100_000);
+            await _cat.SetRepeaterShiftAsync(RepeaterShift.Plus);
 
             Assert.True(await _cat.GetCtcssAsync());
             Assert.Equal(11, await _cat.GetCtcssDcsNumberAsync());
-            Assert.Equal(100_000, await _cat.GetOffsetAsync());
+            Assert.Equal(RepeaterShift.Plus, await _cat.GetRepeaterShiftAsync());
         }
 
         // ---- Scan ----
@@ -292,12 +291,12 @@ namespace FT891.Tests
         [Fact]
         public async Task Display_settings_roundtrip()
         {
-            await _cat.SetDimmerAsync(7);
+            await _cat.SetDimmerAsync(new DimmerSettings(7, 8, 9, 10));
             await _cat.SetLockAsync(true);
             await _cat.SetFastStepAsync(true);
             await _cat.SetAutoInformationAsync(true);
 
-            Assert.Equal(7, await _cat.GetDimmerAsync());
+            Assert.Equal(new DimmerSettings(7, 8, 9, 10), await _cat.GetDimmerAsync());
             Assert.True(await _cat.GetLockAsync());
             Assert.True(await _cat.GetFastStepAsync());
             Assert.True(await _cat.GetAutoInformationAsync());
@@ -343,29 +342,43 @@ namespace FT891.Tests
             Assert.False(await _cat.GetBusyAsync());
         }
 
-        // ---- Real-radio behaviour: malformed frames are silently dropped ----
+        // ---- Real-radio behaviour: rejected frames answer "?;" ----
         [Fact]
-        public async Task Unknown_command_is_silently_dropped()
+        public async Task Unknown_command_is_rejected_with_question_mark()
         {
             using (var probe = new FT891Cat(new TcpCatTransport("127.0.0.1", _server.Port, timeoutMs: 400)))
             {
                 probe.Connect();
-                // ZQ is not a known prefix -> the radio ignores it -> client read times out.
+                // ZQ is not a known prefix -> the radio answers "?;" -> the
+                // engine surfaces a rejection.
                 var ex = await Assert.ThrowsAsync<FT891Exception>(() => probe.SendRawCommandAsync("ZQ;", 4));
                 Assert.Contains("ZQ;", ex.Message);
+                Assert.Contains("rejected", ex.Message);
             }
         }
 
         [Fact]
-        public async Task Wrong_byte_count_is_silently_dropped()
+        public async Task Wrong_byte_count_is_rejected_with_question_mark()
         {
             using (var probe = new FT891Cat(new TcpCatTransport("127.0.0.1", _server.Port, timeoutMs: 400)))
             {
                 probe.Connect();
-                // MD response is 5 bytes; an over-long 7-byte frame is rejected.
+                // MD frames are 5 bytes; an over-long 7-byte frame is rejected.
                 var ex = await Assert.ThrowsAsync<FT891Exception>(() => probe.SendRawCommandAsync("MD0123;", 5));
                 Assert.Contains("MD0123;", ex.Message);
+                Assert.Contains("rejected", ex.Message);
             }
+        }
+
+        // ---- TX / clarifier state ----
+        [Fact]
+        public async Task Transmit_state_reads_via_TX()
+        {
+            Assert.False(await _cat.IsTransmittingAsync());
+            await _cat.SetMoxAsync(true);
+            Assert.True(await _cat.IsTransmittingAsync());
+            await _cat.SetMoxAsync(false);
+            Assert.False(await _cat.IsTransmittingAsync());
         }
     }
 }

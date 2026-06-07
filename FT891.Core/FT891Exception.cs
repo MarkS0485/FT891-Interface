@@ -58,13 +58,22 @@ namespace FT891.Core
         //  message wording lives, so call sites stay one-liners.
         // -------------------------------------------------------------
 
-        /// <summary>The radio never produced (all of) the expected reply bytes.</summary>
+        /// <summary>The radio never produced a ';'-terminated reply within the timeout.</summary>
         internal static FT891Exception Timeout(string command, int got, int expected, Exception inner,
                                                int attempts = 1)
             => new FT891Exception(
-                $"Radio did not respond to '{command}' ({got}/{expected} bytes received)" +
+                $"Radio did not respond to '{command}' (" +
+                (got > 0 ? $"{got} byte(s) received, no ';' terminator — expected a {expected}-byte reply"
+                         : "no reply") + ")" +
                 (attempts > 1 ? $" after {attempts} attempts" : "") + ". " +
                 "Check the radio is on and the cable/port settings are correct.", inner);
+
+        /// <summary>The radio answered <c>?;</c> — it rejected the command.</summary>
+        internal static FT891Exception Rejected(string command, int attempts = 1)
+            => new FT891Exception(
+                $"Radio rejected '{command}' (replied \"?;\")" +
+                (attempts > 1 ? $" after {attempts} attempts" : "") + ". " +
+                "The command is unsupported, malformed, or refused in the radio's current state.");
 
         /// <summary>A command was attempted before the connection was opened.</summary>
         internal static FT891Exception NotConnected(string command)

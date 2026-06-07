@@ -28,8 +28,8 @@ FT891.Core/
 │   ├── RadioInfo.cs          record: frequency, mode, TX, S-meter, split, channel
 │   └── MeterReading.cs       record: meter type + value
 ├── Protocol/
-│   ├── CatSpec.cs            command → reply-length table (the source of truth)
-│   ├── CatSerialEngine.cs    the single byte-count-driven TransceiveAsync
+│   ├── CatSpec.cs            command → reply-length table (per Yaesu 1909-C)
+│   ├── CatSerialEngine.cs    the single read-to-';' TransceiveAsync
 │   ├── FT891Cat.cs           ICatInterface implementation (one-liners)
 │   ├── FT891Cat.Diagnostics.cs  RunDiagnosticAsync — PASS/FAIL sweep of every read
 │   ├── ICatTransport.cs      the byte-pipe abstraction
@@ -55,15 +55,17 @@ its reply contains, *including* the prefix and the trailing `;`:
 ```csharp
 { "FA", 12 },   // "FA014250000;"  → 2 + 9 + 1
 { "MD",  5 },   // "MD0" + 1 hex mode digit + ";"
-{ "IF", 34 },   // full status frame
+{ "IF", 28 },   // full status frame
 ...
 ```
 
-This is the **only** place that encodes per-command knowledge. 58 commands are
-described. The lengths were derived from (and kept consistent with) the exact
-frame formats `FT891Cat` builds and parses, so a count-driven read always lands
-on the right boundary. (A handful of lengths were corrected from the original
-single-file source for self-consistency — see the table at the bottom.)
+This is the **only** place that encodes per-command knowledge. The lengths come
+from the official **Yaesu FT-891 CAT Operation Reference Book (1909-C)**,
+cross-checked against Hamlib's `rigs/yaesu` implementation. The engine reads
+each reply up to its `;` terminator, so the table serves two purposes: presence
+of a key marks a command as one that *replies* (absent = set-only), and the
+value documents the frame size for error messages. `KM` is variable-length —
+its entry is the maximum.
 
 ### 2. `CatSerialEngine.TransceiveAsync` — the only I/O
 
@@ -227,18 +229,16 @@ handled so the code stays clean and idiomatic:
 | `System.IO.Ports` | NuGet package `System.IO.Ports` 10.0.8 |
 | net48 reference assemblies | `Microsoft.NETFramework.ReferenceAssemblies` (cross-environment build) |
 
-### Reply lengths corrected from the original single-file source
+### Protocol provenance (2.1.0)
 
-| Command | Was | Now | Why |
-|---|---|---|---|
-| `FA` / `FB` | 13 | **12** | `FA` + 9 digits + `;` = 12 |
-| `IS` | 9 | **10** | flag + sign + 4 digits needs 10 |
-| `CO` | 11 | **13** | flag + 4-digit level + 4-digit bias |
-| `KM` | 55 | **54** | slot + 50-char message + `;` |
-| `IF` | 30 | **34** | status fields parsed up to index 32 |
-
-These keep the count-driven reader perfectly aligned with the bytes a real radio
-(and the simulator) emits.
+Before 2.1.0 the frame layouts were only self-consistent — the parser, the
+length table, the simulator and the tests all agreed with *each other* but had
+never been checked against the radio, and ~17 commands diverged (most
+famously `IF`, which is a 28-byte channel-first frame with **no TX or split
+flags**, not a 34-byte frequency-first one). Every frame is now aligned to the
+official **FT-891 CAT Operation Reference Book (1909-C)**, cross-checked
+against Hamlib (`rigs/yaesu/ft891.c`, `newcat.c`), and the engine reads to the
+`;` terminator so a wrong length can never stall a read again.
 
 ---
 

@@ -94,7 +94,7 @@ namespace FT891.Core
             await Check(nameof(GetClarifierAsync),           () => GetClarifierAsync(cancellationToken));
             await Check(nameof(GetCtcssAsync),               () => GetCtcssAsync(cancellationToken));
             await Check(nameof(GetCtcssDcsNumberAsync),      () => GetCtcssDcsNumberAsync(cancellationToken));
-            await Check(nameof(GetOffsetAsync),              () => GetOffsetAsync(cancellationToken));
+            await Check(nameof(GetRepeaterShiftAsync),       () => GetRepeaterShiftAsync(cancellationToken));
             await Check(nameof(GetScanModeAsync),            () => GetScanModeAsync(cancellationToken));
 
             // Meters

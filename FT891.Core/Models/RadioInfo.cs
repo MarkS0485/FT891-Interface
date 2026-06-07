@@ -9,7 +9,8 @@ namespace FT891.Core
     /// </summary>
     /// <param name="FrequencyHz">Operating frequency in Hz.</param>
     /// <param name="Mode">Operating mode.</param>
-    /// <param name="IsTransmitting">True while the radio is transmitting (only meaningful from an <c>IF</c> frame).</param>
+    /// <param name="IsTransmitting">True while the radio is transmitting (read via <c>TX;</c> —
+    /// only populated by <see cref="ICatInterface.GetRadioInfoAsync"/>).</param>
     /// <param name="SMeter">Raw S-meter value, 0–255. Known limitation: not part of the
     /// <c>IF</c>/<c>OI</c>/<c>MR</c> frames, so it always reads 0 here — use
     /// <see cref="ICatInterface.GetSMeterAsync"/> for a live reading.</param>
