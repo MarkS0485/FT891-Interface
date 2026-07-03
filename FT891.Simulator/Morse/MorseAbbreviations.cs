@@ -17,7 +17,7 @@ namespace FT891.Simulator.Morse
             // calling / control
             ["CQ"] = "calling any station", ["DE"] = "this is", ["K"] = "over",
             ["KN"] = "over to you only", ["AR"] = "end of message", ["SK"] = "end of contact",
-            ["BT"] = "—", ["R"] = "roger", ["AS"] = "wait",
+            ["BT"] = " - ", ["R"] = "roger", ["AS"] = "wait",
             // Q-codes
             ["QTH"] = "location", ["QRZ"] = "who is calling me", ["QRM"] = "interference",
             ["QRN"] = "static", ["QSB"] = "signal is fading", ["QRP"] = "low power",

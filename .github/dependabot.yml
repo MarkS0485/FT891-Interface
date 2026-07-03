@@ -1,12 +1,12 @@
-# Dependabot — tuned aggressive: checks DAILY, allows every update type
+# Dependabot  -  tuned aggressive: checks DAILY, allows every update type
 # (including majors), and lifts the open-PR cap so nothing is held back.
 # CI (build + the xUnit suite on net48) runs on each PR, so any update that
 # breaks the net48 build shows up red before you merge it.
 #
 # Ecosystems covered:
-#   * nuget          — the PackageReferences across all three projects,
+#   * nuget           -  the PackageReferences across all three projects,
 #                      discovered via FT891.sln at the repo root.
-#   * github-actions — the action versions pinned in .github/workflows/*.
+#   * github-actions  -  the action versions pinned in .github/workflows/*.
 #
 # Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 version: 2
@@ -16,7 +16,7 @@ updates:
     directory: "/"                  # FT891.sln here covers Core / Simulator / Tests
     schedule:
       interval: "daily"             # the most frequent schedule Dependabot offers
-    open-pull-requests-limit: 20    # default is 5 — don't throttle updates
+    open-pull-requests-limit: 20    # default is 5  -  don't throttle updates
     # Deliberately NO `ignore` rules: major bumps are included. Some majors may
     # drop net48 support; CI flags those PRs red rather than letting them merge blind.
     groups:
@@ -38,7 +38,7 @@ updates:
       interval: "daily"
     open-pull-requests-limit: 20
     groups:
-      github-actions-all:           # checkout, setup-dotnet, … all in one PR
+      github-actions-all:           # checkout, setup-dotnet, ... all in one PR
         patterns: ["*"]
     labels: ["dependencies", "github-actions"]
     commit-message:

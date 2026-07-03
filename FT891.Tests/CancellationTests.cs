@@ -7,8 +7,8 @@ using Xunit;
 namespace FT891.Tests
 {
     /// <summary>
-    /// Cancellation surfaces as OperationCanceledException — never wrapped
-    /// into FT891Exception — and stops RunDiagnosticAsync instead of being
+    /// Cancellation surfaces as OperationCanceledException  -  never wrapped
+    /// into FT891Exception  -  and stops RunDiagnosticAsync instead of being
     /// logged as dozens of FAIL entries.
     /// </summary>
     public class CancellationTests

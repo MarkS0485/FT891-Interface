@@ -7,13 +7,13 @@ namespace FT891.Demo
 {
     /// <summary>
     /// A fast scanning heatmap of the whole band. It sweeps the VFO across the band
-    /// as fast as CAT allows — tune, read S-meter, repeat — and stacks each sweep
+    /// as fast as CAT allows  -  tune, read S-meter, repeat  -  and stacks each sweep
     /// into a scrolling 2-D picture: frequency across, time down, colour = signal
     /// strength. A max-hold line along the top persists the strongest reading seen
     /// in each column, so even brief traffic leaves a mark.
     ///
     /// Where the waterfall paints the band model directly, this is built entirely
-    /// from real CAT reads — it's what you'd get pointing a scanner at the band.
+    /// from real CAT reads  -  it's what you'd get pointing a scanner at the band.
     /// </summary>
     internal static class HeatmapScreen
     {
@@ -35,11 +35,11 @@ namespace FT891.Demo
 
             long FreqAt(int x) => lowHz + (long)((double)x * (highHz - lowHz) / (cols - 1));
 
-            Ui.Title($"Spectrum Heatmap  —  {lowHz / 1e6:F3} to {highHz / 1e6:F3} MHz (fast CAT scan)");
+            Ui.Title($"Spectrum Heatmap   -   {lowHz / 1e6:F3} to {highHz / 1e6:F3} MHz (fast CAT scan)");
             Ui.WriteAt(left, axisY,
                 $"{lowHz / 1e6:F3}".PadRight(cols / 2) + $"{highHz / 1e6:F3}".PadLeft(cols - cols / 2),
                 ConsoleColor.DarkGray);
-            Ui.WriteAt(left, Ui.Height - 1, "max-hold on top · newest sweep below it · Esc back", ConsoleColor.DarkGray);
+            Ui.WriteAt(left, Ui.Height - 1, "max-hold on top  newest sweep below it  Esc back", ConsoleColor.DarkGray);
 
             var sw = Stopwatch.StartNew();
             int sweeps = 0;

@@ -120,8 +120,8 @@ namespace FT891.Tests
 
             await Assert.ThrowsAsync<FT891Exception>(() => cat.GetVfoBFrequencyAsync());
 
-            Assert.Equal("FB;", cat.LastCommand);           // the attempt was written…
-            Assert.Equal("FA014250000;", cat.LastResponse); // …but no reply replaced the last completed one
+            Assert.Equal("FB;", cat.LastCommand);           // the attempt was written...
+            Assert.Equal("FA014250000;", cat.LastResponse); // ...but no reply replaced the last completed one
         }
 
         [Fact]

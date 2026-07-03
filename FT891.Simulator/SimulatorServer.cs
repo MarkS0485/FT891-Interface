@@ -34,25 +34,25 @@ namespace FT891.Simulator
             { "FS", 3 }, { "AI", 3 }, { "ST", 3 }, { "PS", 3 }, { "DA", 3 },
             { "TX", 3 }, { "MX", 3 }, { "RT", 3 }, { "XT", 3 }, { "AC", 3 },
             { "NA", 3 }, { "RI", 3 },
-            // "XXp;" reads — one selector digit
+            // "XXp;" reads  -  one selector digit
             { "MD", 4 }, { "AG", 4 }, { "RG", 4 }, { "SQ", 4 }, { "RA", 4 },
             { "PA", 4 }, { "GT", 4 }, { "NR", 4 }, { "RL", 4 }, { "NB", 4 },
             { "NL", 4 }, { "BC", 4 }, { "PR", 4 }, { "SM", 4 }, { "RM", 4 },
             { "KM", 4 }, { "SH", 4 }, { "IS", 4 }, { "OS", 4 }, { "ML", 4 },
             { "CT", 4 },
-            // "XXpp;" reads — two selector digits
+            // "XXpp;" reads  -  two selector digits
             { "BP", 5 }, { "CO", 5 }, { "CN", 5 },
-            // "XXccc;" reads — channel number
+            // "XXccc;" reads  -  channel number
             { "MR", 6 },
         };
 
-        // Commands that only ever READ — a longer frame is invalid, never a SET.
+        // Commands that only ever READ  -  a longer frame is invalid, never a SET.
         private static readonly HashSet<string> ReadOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "MR", "IF", "OI", "ID", "SM", "RM", "BY", "RS", "TS", "MS", "UL", "NA", "RI"
         };
 
-        // Commands that only ever SET — they have no read form and no reply.
+        // Commands that only ever SET  -  they have no read form and no reply.
         // The value is the exact frame length the radio accepts.
         private static readonly Dictionary<string, int> SetOnly =
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
@@ -89,13 +89,13 @@ namespace FT891.Simulator
         /// Optional virtual "band": given the tuned VFO-A frequency in Hz, return an
         /// S-meter reading (0..255). When set, SM and BY reads reflect it instead of
         /// the static <see cref="RadioState.SMeterRaw"/>/<see cref="RadioState.Busy"/>,
-        /// so a client can tune around and actually find signals — which is what the
+        /// so a client can tune around and actually find signals  -  which is what the
         /// FT891.Demo scanner and waterfall use. Null (the default) keeps the plain
         /// static behaviour, so nothing else changes.
         /// </summary>
         public Func<long, int> SignalSource { get; set; }
 
-        /// <summary>S-meter level (0..255) at or above which a channel reports busy (BY1…).</summary>
+        /// <summary>S-meter level (0..255) at or above which a channel reports busy (BY1...).</summary>
         public int BusyThreshold { get; set; } = 64;
 
         public void Start()
@@ -393,7 +393,7 @@ namespace FT891.Simulator
                 case "CS": s.CwSpot = f[2] == '1'; break;
                 case "KR": s.Keyer = f[2] == '1'; break;
                 case "KM": SetKeyerMemory(s, f); break;
-                case "KY": break;                                  // keyer playback — nothing to model
+                case "KY": break;                                  // keyer playback  -  nothing to model
                 case "VX": s.Vox = f[2] == '1'; break;
                 case "VG": s.VoxGain = int.Parse(f.Substring(2, 3)); break;
                 case "VD": s.VoxDelay = int.Parse(f.Substring(2, 4)); break;

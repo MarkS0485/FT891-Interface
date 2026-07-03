@@ -5,10 +5,10 @@ using Xunit;
 namespace FT891.Tests
 {
     /// <summary>
-    /// Reply-parsing spot-checks — the inverse of <see cref="ProtocolFormatTests"/>.
+    /// Reply-parsing spot-checks  -  the inverse of <see cref="ProtocolFormatTests"/>.
     /// Each test enqueues a canned reply of exactly the <see cref="CatSpec"/> length,
     /// calls a getter, and asserts BOTH the outbound query frame and the parsed
-    /// value — all in-memory via <see cref="CapturingTransport"/>, no sockets.
+    /// value  -  all in-memory via <see cref="CapturingTransport"/>, no sockets.
     /// </summary>
     public class ProtocolParseTests
     {

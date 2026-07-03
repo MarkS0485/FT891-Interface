@@ -11,7 +11,7 @@ namespace FT891.Demo
     /// A small, fun console playground for the FT-891 library. It spins up the
     /// virtual radio (FT891.Simulator) in-process, gives it a made-up band full of
     /// signals (<see cref="BandModel"/>), and drives it through the real CAT client
-    /// (FT891.Core) — so the front panel, scanner and waterfall are all genuine
+    /// (FT891.Core)  -  so the front panel, scanner and waterfall are all genuine
     /// library calls, no hardware required.
     ///
     /// Run with <c>--selftest</c> for a non-interactive smoke test of the whole loop.
@@ -46,7 +46,7 @@ namespace FT891.Demo
             using (var server = new SimulatorServer(0, state, _ => { })
             {
                 // The S-meter follows the band model (animated over time) with the CW
-                // beacon overlaid — so tuning to the beacon yields decodable keying.
+                // beacon overlaid  -  so tuning to the beacon yields decodable keying.
                 SignalSource = hz => Math.Max(band.StrengthAt(hz, Environment.TickCount / 120),
                                               beacon.SignalAt(hz, Environment.TickCount)),
                 BusyThreshold = 55,
@@ -104,13 +104,13 @@ namespace FT891.Demo
                     int sm = await cat.GetSMeterAsync().ConfigureAwait(false);
                     Ui.WriteAt(2, 4, $"Tuned: {fa / 1e6:F4} MHz   {mode}   {Ui.SUnit(sm)}", ConsoleColor.Green);
 
-                    Ui.WriteAt(2, 6, "1   Radio control      (tune, mode, power — live front panel)", ConsoleColor.White);
+                    Ui.WriteAt(2, 6, "1   Radio control      (tune, mode, power  -  live front panel)", ConsoleColor.White);
                     Ui.WriteAt(2, 7, "2   Band scanner       (sweep the band, find active channels)", ConsoleColor.White);
                     Ui.WriteAt(2, 8, "3   Listen + waterfall (live spectrum & scrolling waterfall)", ConsoleColor.White);
                     Ui.WriteAt(2, 9, "4   Morse decoder      (decode the CW beacon: raw + plain English)", ConsoleColor.White);
                     Ui.WriteAt(2, 10, "5   Spectrum heatmap   (fast full-band CAT scan into a heatmap)", ConsoleColor.White);
                     Ui.WriteAt(2, 12, "Q   Quit", ConsoleColor.DarkGray);
-                    Ui.WriteAt(2, 13, "Driving a virtual FT-891 over CAT — everything here is a real library call.", ConsoleColor.DarkGray);
+                    Ui.WriteAt(2, 13, "Driving a virtual FT-891 over CAT  -  everything here is a real library call.", ConsoleColor.DarkGray);
 
                     ConsoleKeyInfo k = Console.ReadKey(true);
                     switch (k.Key)
@@ -143,7 +143,7 @@ namespace FT891.Demo
                 Console.WriteLine($"  {s.CenterHz / 1e6,9:F4} MHz  peak S{Math.Min(9, s.Peak / 21),-2} duty {s.Duty:P0}  {s.Label}");
             Console.WriteLine();
 
-            Console.WriteLine($"Scanning {BandLowHz / 1e6:F3}–{BandHighHz / 1e6:F3} MHz in {ScanStepHz / 1000} kHz steps (via CAT)…");
+            Console.WriteLine($"Scanning {BandLowHz / 1e6:F3}-{BandHighHz / 1e6:F3} MHz in {ScanStepHz / 1000} kHz steps (via CAT)...");
             var chans = await ScannerScreen.SweepAsync(cat, BandLowHz, BandHighHz, ScanStepHz).ConfigureAwait(false);
             int busy = 0;
             foreach (Channel c in chans)
@@ -155,7 +155,7 @@ namespace FT891.Demo
             Console.WriteLine($"  -> {busy} active / {chans.Count - busy} clear of {chans.Count} channels");
             Console.WriteLine();
 
-            Console.WriteLine("Spectrum around 14.250 MHz (cold→hot: " + "' .:-=+*#%@'):");
+            Console.WriteLine("Spectrum around 14.250 MHz (cold->hot: " + "' .:-=+*#%@'):");
             PrintSpectrum(band, 14_250_000, 24_000, 60);
             Console.WriteLine();
             Console.WriteLine("Waterfall (6 frames):");
@@ -177,7 +177,7 @@ namespace FT891.Demo
             return exact ? 0 : 1;
         }
 
-        private static string Trunc(string s, int max) => s.Length <= max ? s : s.Substring(0, max - 1) + "…";
+        private static string Trunc(string s, int max) => s.Length <= max ? s : s.Substring(0, max - 1) + "...";
 
         /// <summary>Decode <paramref name="text"/>'s own keyed timeline and return the raw dits/dahs view.</summary>
         private static string MorseOf(string text, int wpm)

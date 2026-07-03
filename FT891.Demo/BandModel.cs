@@ -6,8 +6,8 @@ namespace FT891.Demo
     /// <summary>
     /// A toy "ether": a handful of made-up signals scattered across the 20 m band,
     /// each a Gaussian bump on a noise floor, some of them pulsing on and off like
-    /// real traffic. It answers one question — "how strong is the signal at this
-    /// frequency right now?" — which is all the scanner and waterfall need.
+    /// real traffic. It answers one question  -  "how strong is the signal at this
+    /// frequency right now?"  -  which is all the scanner and waterfall need.
     ///
     /// Plugged into the simulator as its <c>SignalSource</c>, it makes the virtual
     /// radio's S-meter respond to tuning, so the demo's control loop (tune over CAT,
@@ -62,7 +62,7 @@ namespace FT891.Demo
             return (int)Math.Max(0, Math.Min(255, v));
         }
 
-        /// <summary>Deterministic 0..1 pseudo-noise from a frequency band and a tick — stable per (a,b), animates with tick.</summary>
+        /// <summary>Deterministic 0..1 pseudo-noise from a frequency band and a tick  -  stable per (a,b), animates with tick.</summary>
         private static double Hash(long a, int b)
         {
             unchecked

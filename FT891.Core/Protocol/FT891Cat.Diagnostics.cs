@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace FT891.Core
 {
     // -----------------------------------------------------------------
-    //  Diagnostics  —  exercise every read command against the attached
+    //  Diagnostics   -   exercise every read command against the attached
     //  radio and report PASS / FAIL per function.
     // -----------------------------------------------------------------
     public sealed partial class FT891Cat
@@ -28,7 +28,7 @@ namespace FT891.Core
                 {
                     // Cancellation is excluded on purpose: it stops the run
                     // and propagates rather than logging dozens of false FAILs.
-                    report.Add((function, $"FAIL — {ex.GetType().Name}: {ex.Message}"));
+                    report.Add((function, $"FAIL  -  {ex.GetType().Name}: {ex.Message}"));
                 }
             }
 

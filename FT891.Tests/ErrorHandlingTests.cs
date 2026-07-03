@@ -9,7 +9,7 @@ namespace FT891.Tests
     /// <summary>
     /// The one-exception-type contract: every runtime failure escaping the
     /// library is an FT891Exception with a descriptive message and the
-    /// original error as InnerException — and never a double-wrapped one.
+    /// original error as InnerException  -  and never a double-wrapped one.
     /// Argument-validation errors stay as plain ArgumentNullExceptions.
     /// </summary>
     public class ErrorHandlingTests
@@ -80,7 +80,7 @@ namespace FT891.Tests
         public void Disconnect_and_Dispose_never_throw()
         {
             var cat = new FT891Cat(new CapturingTransport());
-            cat.Disconnect();   // never opened — still fine
+            cat.Disconnect();   // never opened  -  still fine
             cat.Dispose();
             cat.Dispose();      // double-Dispose is safe
         }

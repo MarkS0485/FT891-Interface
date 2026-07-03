@@ -1,4 +1,4 @@
-# Clarke & Dawe — "The Inertia Inquiry"
+# Clarke & Dawe  -  "The Inertia Inquiry"
 ## A Three-Part Investigation into the Great British Blackout
 
 *Two chairs. No set. One country without power.*
@@ -57,7 +57,7 @@
 
 **DAWE:** And that took down the grid.
 
-**CLARKE:** It initiated a cascading sequence of—
+**CLARKE:** It initiated a cascading sequence of -
 
 **DAWE:** One wind farm.
 
@@ -139,7 +139,7 @@
 
 ---
 
-*— END OF PART ONE —*
+* -  END OF PART ONE  - *
 
 ---
 ---
@@ -174,7 +174,7 @@
 
 **DAWE:** That was the reason?
 
-**CLARKE:** We framed it more technically than that. But yes, fundamentally, real inertia — actual spinning steel — costs money to procure and keep on the network. Whereas synthetic inertia—
+**CLARKE:** We framed it more technically than that. But yes, fundamentally, real inertia  -  actual spinning steel  -  costs money to procure and keep on the network. Whereas synthetic inertia -
 
 **DAWE:** What's synthetic inertia?
 
@@ -210,7 +210,7 @@
 
 **CLARKE:** I'm sorry?
 
-**DAWE:** Real inertia — the spinning steel. What is it, physically?
+**DAWE:** Real inertia  -  the spinning steel. What is it, physically?
 
 **CLARKE:** It's stored kinetic energy. In a rotating mass. A rotor. Thousands of tonnes, spinning at 3,000 rpm, coupled electromagnetically to every other machine on the network.
 
@@ -266,7 +266,7 @@
 
 **CLARKE:** We kept *revising the operating envelope* to reflect the *current system configuration*.
 
-**DAWE:** And the current system configuration on the day of the event—
+**DAWE:** And the current system configuration on the day of the event -
 
 **CLARKE:** Was consistent with our published operating parameters.
 
@@ -278,7 +278,7 @@
 
 **DAWE:** The inquiry found that protection relays at distribution level were still set for the 1990s thresholds.
 
-**CLARKE:** Some of them had not been updated, yes. There are a great many protection relays. Updating them all is—
+**CLARKE:** Some of them had not been updated, yes. There are a great many protection relays. Updating them all is -
 
 **DAWE:** A large job.
 
@@ -306,7 +306,7 @@
 
 ---
 
-*— END OF PART TWO —*
+* -  END OF PART TWO  - *
 
 ---
 ---
@@ -335,7 +335,7 @@
 
 **DAWE:** So who was responsible?
 
-**CLARKE:** Collectively, all three. Which in practice means—
+**CLARKE:** Collectively, all three. Which in practice means -
 
 **DAWE:** None of them.
 
@@ -359,7 +359,7 @@
 
 **CLARKE:** It's better, in theory. More flexible.
 
-**DAWE:** The word "inertia" — how many times does it appear in the document?
+**DAWE:** The word "inertia"  -  how many times does it appear in the document?
 
 **CLARKE:** I'd have to check. Not very many.
 
@@ -375,7 +375,7 @@
 
 **CLARKE:** The physics stepped in.
 
-**DAWE:** And the physics said—
+**DAWE:** And the physics said -
 
 **CLARKE:** The physics said eleven hours, yes.
 
@@ -401,7 +401,7 @@
 
 **DAWE:** The inquiry found they weren't.
 
-**CLARKE:** The inquiry found they were *related* but *not equivalent*. Which in hindsight seems—
+**CLARKE:** The inquiry found they were *related* but *not equivalent*. Which in hindsight seems -
 
 **DAWE:** Obvious.
 
@@ -409,7 +409,7 @@
 
 *Pause.*
 
-**DAWE:** The inquiry also found that the previous British grid — before the transition — was stable for reasons that had nothing to do with governance.
+**DAWE:** The inquiry also found that the previous British grid  -  before the transition  -  was stable for reasons that had nothing to do with governance.
 
 **CLARKE:** It was stable because of the rotating machines, yes. The spinning steel. Tens of thousands of tonnes of coupled electromagnetic mass, holding the frequency through sheer physical presence.
 
@@ -465,7 +465,7 @@
 
 *Clarke considers this seriously.*
 
-**CLARKE:** We haven't fully scoped the timeline yet. The stakeholder engagement phase alone—
+**CLARKE:** We haven't fully scoped the timeline yet. The stakeholder engagement phase alone -
 
 **DAWE:** The lights went out for eleven hours because you replaced spinning steel with spreadsheets, and the response is more spreadsheets.
 
@@ -473,11 +473,11 @@
 
 *Very long pause.*
 
-**DAWE:** One last thing. Ofgem described the new framework — the one before the event — as "smart, flexible, and future-ready."
+**DAWE:** One last thing. Ofgem described the new framework  -  the one before the event  -  as "smart, flexible, and future-ready."
 
 **CLARKE:** Yes.
 
-**DAWE:** And the old framework — the spinning steel, the coupled electromagnetic mass, the 260 gigavolt-ampere-seconds of physical inertia?
+**DAWE:** And the old framework  -  the spinning steel, the coupled electromagnetic mass, the 260 gigavolt-ampere-seconds of physical inertia?
 
 **CLARKE:** That was considered legacy infrastructure. Inflexible. Carbon-adjacent. Dumb.
 
@@ -493,7 +493,7 @@
 
 **DAWE:** Thank you for your time.
 
-**CLARKE:** Not at all. And I should say — Ofgem has issued a very strongly worded statement expressing full confidence in the process going forward.
+**CLARKE:** Not at all. And I should say  -  Ofgem has issued a very strongly worded statement expressing full confidence in the process going forward.
 
 **DAWE:** Has anyone actually fixed the inertia?
 
@@ -527,7 +527,7 @@
 
 ---
 
-*— END —*
+* -  END  - *
 
 ---
 

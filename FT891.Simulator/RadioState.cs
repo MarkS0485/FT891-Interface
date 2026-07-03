@@ -31,10 +31,10 @@ namespace FT891.Simulator
 
         // Audio
         public int  AfGain       = 80;
-        public int  RfGain       = 20;     // real range 0–30
+        public int  RfGain       = 20;     // real range 0-30
         public int  MicGain      = 50;
         public bool MonitorOn    = false;  // ML0
-        public int  MonitorLevel = 0;      // ML1, 0–100
+        public int  MonitorLevel = 0;      // ML1, 0-100
         public int  SqlLevel     = 0;
 
         // RF / antenna
@@ -50,13 +50,13 @@ namespace FT891.Simulator
         public int  NoiseBlankerLevel   = 1;
         public bool AutoNotch           = false;
         public bool ManualNotch         = false;
-        public int  ManualNotchFreq     = 100;   // ×10 Hz units, 1–320
+        public int  ManualNotchFreq     = 100;   // x10 Hz units, 1-320
         public bool IfShiftOn           = false;
         public int  IfShift             = 0;
         public bool BandwidthOn         = false; // SH on-flag
         public int  Bandwidth           = 0;
         public bool Contour             = false;
-        public int  ContourFreq         = 1500;  // Hz, 10–3200
+        public int  ContourFreq         = 1500;  // Hz, 10-3200
 
         // CW
         public int         KeySpeed         = 20;
@@ -74,7 +74,7 @@ namespace FT891.Simulator
 
         // Speech processor
         public bool SpeechProcessor = false;
-        public int  SpeechLevel     = 50;   // PL — single 3-digit value
+        public int  SpeechLevel     = 50;   // PL  -  single 3-digit value
 
         // Clarifier (RT/XT on-off; RC/RU/RD move the offset)
         public bool RxClarifier     = false;
@@ -89,7 +89,7 @@ namespace FT891.Simulator
         // Scan
         public ScanMode Scan = ScanMode.Off;
 
-        // Display / UI (DA — four 2-digit fields)
+        // Display / UI (DA  -  four 2-digit fields)
         public int  LcdContrast    = 8;
         public int  BacklightLevel = 8;
         public int  LcdLevel       = 8;

@@ -14,8 +14,8 @@ namespace FT891.Demo
     }
 
     /// <summary>
-    /// Band scanner: step the VFO across a range and read the S-meter at each stop —
-    /// all through the CAT interface, exactly as you'd drive a real radio — then show
+    /// Band scanner: step the VFO across a range and read the S-meter at each stop  - 
+    /// all through the CAT interface, exactly as you'd drive a real radio  -  then show
     /// which channels are busy and which are clear.
     /// </summary>
     internal static class ScannerScreen
@@ -41,14 +41,14 @@ namespace FT891.Demo
             while (true)
             {
                 Ui.SafeClear();
-                Ui.Title($"Band Scanner  —  {lowHz / 1e6:F3} to {highHz / 1e6:F3} MHz, {stepHz / 1000} kHz steps");
-                Ui.WriteAt(2, 4, "Scanning…", ConsoleColor.DarkGray);
+                Ui.Title($"Band Scanner   -   {lowHz / 1e6:F3} to {highHz / 1e6:F3} MHz, {stepHz / 1000} kHz steps");
+                Ui.WriteAt(2, 4, "Scanning...", ConsoleColor.DarkGray);
 
                 List<Channel> chans = await SweepAsync(cat, lowHz, highHz, stepHz).ConfigureAwait(false);
 
                 // Band map: one coloured cell per channel.
                 int mapY = 5;
-                Ui.WriteAt(2, mapY - 1, "Band map (cold→hot):", ConsoleColor.DarkGray);
+                Ui.WriteAt(2, mapY - 1, "Band map (cold->hot):", ConsoleColor.DarkGray);
                 for (int i = 0; i < chans.Count && 2 + i < Ui.Width - 2; i++)
                     Ui.Cell(2 + i, mapY, Ui.HeatColor(chans[i].Raw / 255.0));
 
@@ -67,7 +67,7 @@ namespace FT891.Demo
                         row++;
                     }
                 }
-                if (busyCount == 0) Ui.WriteAt(4, row, "(band is quiet — all channels clear)", ConsoleColor.DarkGray);
+                if (busyCount == 0) Ui.WriteAt(4, row, "(band is quiet  -  all channels clear)", ConsoleColor.DarkGray);
 
                 Ui.WriteAt(2, Ui.Height - 2,
                     $"{busyCount} active / {chans.Count - busyCount} clear of {chans.Count}    R rescan   Esc back",

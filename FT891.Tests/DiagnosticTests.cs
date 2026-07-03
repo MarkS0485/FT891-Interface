@@ -9,7 +9,7 @@ namespace FT891.Tests
 {
     /// <summary>
     /// RunDiagnosticAsync exercises every read command and reports PASS/FAIL
-    /// per function — verified here against the in-process simulator.
+    /// per function  -  verified here against the in-process simulator.
     /// </summary>
     public class DiagnosticTests : IDisposable
     {
@@ -49,11 +49,11 @@ namespace FT891.Tests
         [Fact]
         public async Task Failures_are_reported_per_function_not_thrown()
         {
-            _cat.Disconnect();   // every call now fails — port not open
+            _cat.Disconnect();   // every call now fails  -  port not open
 
             var report = await _cat.RunDiagnosticAsync();
 
-            Assert.All(report, r => Assert.StartsWith("FAIL — ", r.Result));
+            Assert.All(report, r => Assert.StartsWith("FAIL  -  ", r.Result));
             Assert.Contains("FT891Exception", report[0].Result);
         }
     }

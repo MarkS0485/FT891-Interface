@@ -71,7 +71,7 @@ namespace FT891.Tests
         // Build a valid 28-byte IF frame per the real 1909-C grid:
         // channel D3 at 2-4, freq D9 at 5-13, clarifier "+0000" + flags at
         // 14-20, mode hex at 21, then VFO/CTCSS/fixed/shift and ';' at 27.
-        // TX and split are NOT part of IF — they answer via TX;/ST;.
+        // TX and split are NOT part of IF  -  they answer via TX;/ST;.
         private static string If(long freq, OperatingMode mode, int channel)
         {
             string frame = "IF" + channel.ToString("D3") + freq.ToString("D9")
@@ -80,7 +80,7 @@ namespace FT891.Tests
             return frame;
         }
 
-        // The monitor's GetRadioInfoAsync poll is IF; + TX; + ST; — set all three.
+        // The monitor's GetRadioInfoAsync poll is IF; + TX; + ST;  -  set all three.
         private static void SetStatus(LockingCatTransport transport, long freq, OperatingMode mode,
                                       bool tx, bool split, int channel)
         {

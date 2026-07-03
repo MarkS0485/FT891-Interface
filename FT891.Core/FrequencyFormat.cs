@@ -6,13 +6,13 @@ namespace FT891.Core
 {
     /// <summary>
     /// Frequency formatting and parsing helpers. All output is
-    /// culture-invariant — <c>'.'</c> dial separators, <c>','</c> thousands
+    /// culture-invariant  -  <c>'.'</c> dial separators, <c>','</c> thousands
     /// groups and <c>'.'</c> decimal points regardless of the host culture.
     /// </summary>
     /// <remarks>
     /// Parsing rule worth knowing: <b>without</b> a unit suffix every
     /// <c>'.'</c>/<c>','</c> is treated as a group separator, so
-    /// <c>"14.250.000"</c> parses to 14 250 000 Hz — and <c>"14.25"</c>
+    /// <c>"14.250.000"</c> parses to 14 250 000 Hz  -  and <c>"14.25"</c>
     /// parses to <b>1425 Hz</b>, not 14.25 MHz. Add a unit
     /// (<c>"14.25 MHz"</c>) when you mean a decimal point.
     /// </remarks>
@@ -20,8 +20,8 @@ namespace FT891.Core
     {
         /// <summary>
         /// Formats a frequency the way the radio's dial shows it: digits in
-        /// groups of three separated by dots — 14250000 → <c>"14.250.000"</c>,
-        /// 145000 → <c>"145.000"</c>, 500 → <c>"500"</c>.
+        /// groups of three separated by dots  -  14250000 -> <c>"14.250.000"</c>,
+        /// 145000 -> <c>"145.000"</c>, 500 -> <c>"500"</c>.
         /// </summary>
         /// <param name="hz">Frequency in Hz.</param>
         /// <returns>The dial-style string.</returns>
@@ -43,11 +43,11 @@ namespace FT891.Core
         }
 
         /// <summary>
-        /// Formats a frequency in megahertz with a unit suffix —
-        /// 14250000 → <c>"14.250000 MHz"</c>.
+        /// Formats a frequency in megahertz with a unit suffix  - 
+        /// 14250000 -> <c>"14.250000 MHz"</c>.
         /// </summary>
         /// <param name="hz">Frequency in Hz.</param>
-        /// <param name="decimals">Decimal places to show; clamped to 0–6. Default 6.</param>
+        /// <param name="decimals">Decimal places to show; clamped to 0-6. Default 6.</param>
         /// <returns>The megahertz string.</returns>
         public static string ToMegahertzString(this long hz, int decimals = 6)
         {
@@ -57,10 +57,10 @@ namespace FT891.Core
 
         /// <summary>
         /// Formats a frequency in kilohertz with thousands grouping and a unit
-        /// suffix — 14250000 → <c>"14,250.000 kHz"</c>.
+        /// suffix  -  14250000 -> <c>"14,250.000 kHz"</c>.
         /// </summary>
         /// <param name="hz">Frequency in Hz.</param>
-        /// <param name="decimals">Decimal places to show; clamped to 0–6. Default 3.</param>
+        /// <param name="decimals">Decimal places to show; clamped to 0-6. Default 3.</param>
         /// <returns>The kilohertz string.</returns>
         public static string ToKilohertzString(this long hz, int decimals = 3)
         {
@@ -72,7 +72,7 @@ namespace FT891.Core
         /// Parses a human-entered frequency into Hz. Accepts plain digits,
         /// grouped digits (<c>"14.250.000"</c>, <c>"14,250,000"</c>,
         /// <c>"14 250 000"</c>, <c>"14_250_000"</c>) and unit-suffixed decimals
-        /// (<c>"14.25 MHz"</c>, <c>"14250 kHz"</c>, <c>"7100000 Hz"</c> —
+        /// (<c>"14.25 MHz"</c>, <c>"14250 kHz"</c>, <c>"7100000 Hz"</c>  - 
         /// case-insensitive, space optional).
         /// </summary>
         /// <param name="text">The text to parse.</param>
@@ -80,7 +80,7 @@ namespace FT891.Core
         /// <returns>True when the text parsed cleanly; false for null, empty,
         /// negative, malformed, or out-of-range input.</returns>
         /// <remarks>
-        /// Without a unit, every <c>'.'</c>/<c>','</c> is a group separator —
+        /// Without a unit, every <c>'.'</c>/<c>','</c> is a group separator  - 
         /// <c>"14.25"</c> is <b>1425 Hz</b>. With a unit, at most one
         /// <c>'.'</c>/<c>','</c> is allowed and acts as the decimal point;
         /// fractional digits beyond the unit's resolution are truncated.
@@ -92,7 +92,7 @@ namespace FT891.Core
             text = text.Trim();
             if (text.Length == 0) return false;
 
-            // Unit suffix — longest first, since everything ends with "Hz".
+            // Unit suffix  -  longest first, since everything ends with "Hz".
             long multiplier = 1;
             bool hasUnit = false;
             if (text.EndsWith("MHz", StringComparison.OrdinalIgnoreCase))
@@ -116,7 +116,7 @@ namespace FT891.Core
                 return long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out hz);
             }
 
-            // With a unit: at most one '.'/',' — the decimal point.
+            // With a unit: at most one '.'/','  -  the decimal point.
             int sepCount = 0, sepIndex = -1;
             for (int i = 0; i < text.Length; i++)
             {

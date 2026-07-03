@@ -104,7 +104,7 @@ namespace FT891.Tests
         public async Task Audio_levels_roundtrip()
         {
             await _cat.SetAfGainAsync(120);
-            await _cat.SetRfGainAsync(25);          // real RG range is 0–30
+            await _cat.SetRfGainAsync(25);          // real RG range is 0-30
             await _cat.SetMicGainAsync(45);
             await _cat.SetMonitorLevelAsync(30);
             await _cat.SetSqlLevelAsync(15);

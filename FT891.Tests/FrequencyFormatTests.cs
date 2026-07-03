@@ -7,7 +7,7 @@ namespace FT891.Tests
 {
     /// <summary>
     /// FrequencyFormat: dial-style grouping, unit-scaled strings, and the
-    /// TryParseFrequency rules — all culture-invariant.
+    /// TryParseFrequency rules  -  all culture-invariant.
     /// </summary>
     public class FrequencyFormatTests
     {

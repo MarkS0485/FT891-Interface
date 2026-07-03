@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace FT891.Core
 {
     /// <summary>
-    /// Polls the radio on a background loop and raises change events — the
+    /// Polls the radio on a background loop and raises change events  -  the
     /// event-driven layer for UI apps. Each cycle reads the consolidated
     /// <c>IF;</c> status frame (one round-trip: frequency, mode, TX, split,
     /// memory channel) and, when <see cref="IncludeSMeter"/> is on, the
@@ -14,7 +14,7 @@ namespace FT891.Core
     /// <remarks>
     /// <para>
     /// <b>Channel sharing.</b> The FT-891 has no second CAT channel (its
-    /// second USB COM port carries PTT/keying lines — see
+    /// second USB COM port carries PTT/keying lines  -  see
     /// <see cref="KeyingPort"/>), so the monitor's polls travel down the same
     /// serial channel as your own commands. That is safe and fair by design:
     /// the engine serializes and paces every command behind one lock, so polls
@@ -24,8 +24,8 @@ namespace FT891.Core
     /// <para>
     /// <b>Events.</b> The first successful poll raises <i>every</i> property
     /// event plus <see cref="StateChanged"/>, so a UI can initialize purely
-    /// from events. Events are raised after the poll completes — no engine
-    /// lock is held — so handlers may freely call radio methods. When a
+    /// from events. Events are raised after the poll completes  -  no engine
+    /// lock is held  -  so handlers may freely call radio methods. When a
     /// <see cref="SynchronizationContext"/> is present at
     /// <see cref="Start"/> (WinForms/WPF), events are posted through it so
     /// handlers run on the UI thread (disable via
@@ -34,7 +34,7 @@ namespace FT891.Core
     /// </para>
     /// <para>
     /// <b>Resilience.</b> A failed poll raises <see cref="MonitorError"/> and
-    /// the loop keeps going — a flaky link never silently kills monitoring.
+    /// the loop keeps going  -  a flaky link never silently kills monitoring.
     /// </para>
     /// </remarks>
     public sealed class RadioMonitor : IDisposable
@@ -50,16 +50,16 @@ namespace FT891.Core
         private bool _includeSMeter;
         private bool _useSynchronizationContext = true;
 
-        // Diff state — owned by the loop.
+        // Diff state  -  owned by the loop.
         private RadioInfo _previous;
         private bool _havePrevious;
         private int  _previousSMeter = -1;   // sentinel: first S-meter always raises
 
-        /// <summary>The smallest accepted <see cref="PollIntervalMs"/> — the engine's pacing makes faster loops pointless.</summary>
+        /// <summary>The smallest accepted <see cref="PollIntervalMs"/>  -  the engine's pacing makes faster loops pointless.</summary>
         public const int MinPollIntervalMs = 10;
 
         /// <summary>Creates a monitor over an existing client. The monitor does
-        /// not own the client — disposing the monitor does not disconnect the radio.</summary>
+        /// not own the client  -  disposing the monitor does not disconnect the radio.</summary>
         /// <param name="radio">The radio client to poll. Must not be null.</param>
         /// <exception cref="ArgumentNullException"><paramref name="radio"/> is null.</exception>
         public RadioMonitor(ICatInterface radio)
@@ -96,7 +96,7 @@ namespace FT891.Core
 
         /// <summary>
         /// When true (the default), the <see cref="SynchronizationContext"/>
-        /// current at <see cref="Start"/> — the UI thread in WinForms/WPF —
+        /// current at <see cref="Start"/>  -  the UI thread in WinForms/WPF  - 
         /// is captured and events are posted through it. When false (or no
         /// context exists), events fire on a thread-pool thread.
         /// </summary>
@@ -120,14 +120,14 @@ namespace FT891.Core
         public event Action<bool> SplitChanged;
         /// <summary>Raised when the memory channel changes.</summary>
         public event Action<int> MemoryChannelChanged;
-        /// <summary>Raised when the raw S-meter value (0–255) changes.
+        /// <summary>Raised when the raw S-meter value (0-255) changes.
         /// Only fires when <see cref="IncludeSMeter"/> is enabled.</summary>
         public event Action<int> SMeterChanged;
         /// <summary>Raised after any of the polled values changed, with the
-        /// fresh snapshot — always raised on the first successful poll. Fires
+        /// fresh snapshot  -  always raised on the first successful poll. Fires
         /// after the per-property events of the same cycle.</summary>
         public event Action<RadioInfo> StateChanged;
-        /// <summary>Raised when a poll cycle fails. The loop keeps polling —
+        /// <summary>Raised when a poll cycle fails. The loop keeps polling  - 
         /// use this to show a connection warning, not to restart anything.</summary>
         public event Action<FT891Exception> MonitorError;
 
@@ -200,13 +200,13 @@ namespace FT891.Core
                         if (_includeSMeter)
                             sm = await _radio.GetSMeterAsync(ct).ConfigureAwait(false);
 
-                        // The engine lock is released here — handlers may
+                        // The engine lock is released here  -  handlers may
                         // freely issue radio commands of their own.
                         RaiseDiff(info, sm);
                     }
                     catch (OperationCanceledException)
                     {
-                        break;                      // Stop() — exit quietly
+                        break;                      // Stop()  -  exit quietly
                     }
                     catch (FT891Exception ex)
                     {

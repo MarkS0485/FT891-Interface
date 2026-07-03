@@ -1,7 +1,7 @@
 namespace FT891.Core
 {
     /// <summary>
-    /// An inclusive integer range with clamp and containment helpers — the
+    /// An inclusive integer range with clamp and containment helpers  -  the
     /// building block of <see cref="FT891Ranges"/>.
     /// </summary>
     public readonly struct IntRange
@@ -12,7 +12,7 @@ namespace FT891.Core
         /// <summary>The inclusive upper bound.</summary>
         public int Max { get; }
 
-        /// <summary>Creates a range. <paramref name="min"/> should be ≤ <paramref name="max"/>.</summary>
+        /// <summary>Creates a range. <paramref name="min"/> should be <= <paramref name="max"/>.</summary>
         /// <param name="min">The inclusive lower bound.</param>
         /// <param name="max">The inclusive upper bound.</param>
         public IntRange(int min, int max)
@@ -28,17 +28,17 @@ namespace FT891.Core
 
         /// <summary>True when <paramref name="value"/> lies inside the range (inclusive).</summary>
         /// <param name="value">The value to test.</param>
-        /// <returns>Whether the value is within <see cref="Min"/>–<see cref="Max"/>.</returns>
+        /// <returns>Whether the value is within <see cref="Min"/>-<see cref="Max"/>.</returns>
         public bool Contains(int value) => value >= Min && value <= Max;
 
-        /// <summary>The range as <c>"min–max"</c>, e.g. <c>"5–100"</c>.</summary>
+        /// <summary>The range as <c>"min-max"</c>, e.g. <c>"5-100"</c>.</summary>
         /// <returns>The formatted range.</returns>
-        public override string ToString() => $"{Min}–{Max}";
+        public override string ToString() => $"{Min}-{Max}";
     }
 
     /// <summary>
     /// The FT-891's documented value ranges, as used by the
-    /// <see cref="ICatInterface"/> setters — the single place the limits live.
+    /// <see cref="ICatInterface"/> setters  -  the single place the limits live.
     /// Setters clamp out-of-range input to these bounds before transmission;
     /// expose them in your own UI (sliders, validation) so values never get
     /// silently adjusted.
@@ -69,7 +69,7 @@ namespace FT891.Core
         /// <summary>Noise blanker level (<see cref="ICatInterface.SetNoiseBlankerLevelAsync"/>).</summary>
         public static readonly IntRange NoiseBlankerLevel = new IntRange(0, 10);
 
-        /// <summary>Manual notch frequency setting, ×10 Hz steps (<see cref="ICatInterface.SetManualNotchAsync"/>).</summary>
+        /// <summary>Manual notch frequency setting, x10 Hz steps (<see cref="ICatInterface.SetManualNotchAsync"/>).</summary>
         public static readonly IntRange ManualNotchFrequency = new IntRange(1, 320);
 
         /// <summary>Contour filter frequency in Hz (<see cref="ICatInterface.SetContourAsync"/>).</summary>

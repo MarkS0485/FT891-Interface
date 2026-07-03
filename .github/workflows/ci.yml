@@ -1,7 +1,7 @@
 name: CI
 
 # Runs the full xUnit suite on every push / PR. This repo is public, so GitHub
-# Actions minutes are free and unmetered — but it's kept lean regardless:
+# Actions minutes are free and unmetered  -  but it's kept lean regardless:
 # a single Windows job (net48 only runs on .NET Framework / Windows), and
 # doc-only changes are skipped.
 

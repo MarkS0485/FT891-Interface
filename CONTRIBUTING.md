@@ -1,6 +1,6 @@
 # Contributing to FT891-Interface
 
-**Anyone is welcome to contribute** — bug fixes, new CAT commands, simulator
+**Anyone is welcome to contribute**  -  bug fixes, new CAT commands, simulator
 improvements, tests, documentation, or just a well-described bug report. There's
 no gatekeeping here. If it makes the library better, it's welcome.
 
@@ -20,7 +20,7 @@ Concretely, a good contribution:
 - **Touches only the lines it needs to.** Don't rewrite or replace a whole file
   to change a few lines.
 - **Doesn't reformat untouched code.** No drive-by whitespace, brace, or
-  import reshuffles in code you aren't actually changing — they bury the real
+  import reshuffles in code you aren't actually changing  -  they bury the real
   change and make review painful.
 - **Does one thing.** Keep unrelated changes in separate commits or separate
   pull requests. A reviewer should be able to read the diff and see *exactly*
@@ -28,7 +28,7 @@ Concretely, a good contribution:
 - **Reads as a sequence of small commits** rather than one giant one, where it
   makes sense.
 
-This isn't bureaucracy — it's how the whole codebase is built. Adding a CAT
+This isn't bureaucracy  -  it's how the whole codebase is built. Adding a CAT
 command is *one* `CatSpec` table entry plus *one* one-line method, not surgery.
 Patches that respect that stay easy to review and quick to merge.
 
@@ -42,7 +42,7 @@ Patches that respect that stay easy to review and quick to merge.
 
 The projects are SDK-style and pull in
 `Microsoft.NETFramework.ReferenceAssemblies`, so you don't need a full Visual
-Studio install — the .NET SDK is enough.
+Studio install  -  the .NET SDK is enough.
 
 ```bash
 dotnet build FT891.sln          # builds Core, Simulator, and Tests
@@ -61,7 +61,7 @@ dotnet test  FT891.sln          # runs the full xUnit suite (132 tests at time o
 2. Make your focused change, **with tests** for any behaviour change.
 3. Run `dotnet test FT891.sln` and make sure it's green locally.
 4. Open a **pull request against `main`**. CI (build + the xUnit suite on net48)
-   runs automatically on your PR — keep it green.
+   runs automatically on your PR  -  keep it green.
 5. Small, single-purpose PRs get reviewed and merged fastest.
 
 ---
@@ -73,15 +73,15 @@ A little architecture context, so your patch fits the grain of the code:
 - **`CatSpec` is the single source of truth.** Every command maps to its exact
   reply length. A new command is a table entry plus a one-line method that
   builds a frame and slices the value out of a fixed-width reply. Keep that
-  pattern — don't reintroduce runtime branching that the table exists to avoid.
+  pattern  -  don't reintroduce runtime branching that the table exists to avoid.
 - **Everything is testable over loopback.** The client depends only on
   `ICatTransport`, so the same code drives a real radio (serial) or the
   in-process simulator (TCP). New behaviour should be verifiable against the
-  simulator — add a round-trip test rather than relying on hardware.
+  simulator  -  add a round-trip test rather than relying on hardware.
 - **net48 without compromise.** Modern C# (records, target-typed `new`) is fine;
   it just has to compile on .NET Framework 4.8 via the existing `IsExternalInit`
   shim. Don't pull in dependencies that drop net48 support.
-- **Cover your change with tests** — spec consistency, protocol format, or a
+- **Cover your change with tests**  -  spec consistency, protocol format, or a
   simulator round-trip, whichever fits.
 
 ---
@@ -91,14 +91,14 @@ A little architecture context, so your patch fits the grain of the code:
 - **Bugs and features:** please use the
   [issue templates](.github/ISSUE_TEMPLATE). A bug report with the frame you
   sent and the reply you got is worth a hundred words.
-- **Security:** do **not** open a public issue for a vulnerability — follow
+- **Security:** do **not** open a public issue for a vulnerability  -  follow
   [SECURITY.md](SECURITY.md) instead.
 
 ---
 
 ## Licensing of contributions
 
-This project is licensed under the **GNU GPL v3.0 (or later)** — see
+This project is licensed under the **GNU GPL v3.0 (or later)**  -  see
 [LICENSE](LICENSE). By submitting a contribution, you agree that it is licensed
 under the same terms.
 

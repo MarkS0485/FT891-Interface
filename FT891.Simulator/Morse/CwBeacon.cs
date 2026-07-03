@@ -6,7 +6,7 @@ namespace FT891.Simulator.Morse
     /// <summary>
     /// A virtual CW beacon: it takes a block of text, keys it into Morse, and loops
     /// forever. Plugged into the simulator's <c>SignalSource</c>, it makes the
-    /// S-meter at one frequency rise and fall with the keying — so a client tuned
+    /// S-meter at one frequency rise and fall with the keying  -  so a client tuned
     /// there sees real, decodable CW, and the scanner/waterfall see a busy CW
     /// channel. This is the transmit side of the Morse feature living in the
     /// simulator; the demo's decoder is the receive side.

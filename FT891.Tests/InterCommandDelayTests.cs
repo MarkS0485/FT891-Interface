@@ -10,7 +10,7 @@ namespace FT891.Tests
     /// The engine paces consecutive commands: the radio is slower than the
     /// library, so back-to-back command bursts (polling loops) need a minimum
     /// inter-command gap or the radio drops/garbles replies. Timing asserts
-    /// are lower-bound only — upper bounds are flaky on busy CI agents.
+    /// are lower-bound only  -  upper bounds are flaky on busy CI agents.
     /// </summary>
     public class InterCommandDelayTests
     {

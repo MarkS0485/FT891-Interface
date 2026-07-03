@@ -85,7 +85,7 @@ namespace FT891.Tests.Morse
         public void Beacon_keys_on_frequency_and_is_silent_off_frequency()
         {
             var beacon = new CwBeacon(14_058_000, "E", wpm: 20, peakSmeter: 200, toleranceHz: 200);
-            // 'E' is a single dit, then long gaps — so the key is down near t=0.
+            // 'E' is a single dit, then long gaps  -  so the key is down near t=0.
             Assert.Equal(200, beacon.SignalAt(14_058_000, 0));
             // Far off frequency: nothing, regardless of keying.
             Assert.Equal(0, beacon.SignalAt(14_070_000, 0));

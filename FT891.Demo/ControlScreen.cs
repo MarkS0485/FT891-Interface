@@ -6,7 +6,7 @@ namespace FT891.Demo
 {
     /// <summary>
     /// A live front panel for the virtual radio. Every key drives the real
-    /// <see cref="ICatInterface"/> — tuning, mode, power, band — and the readouts
+    /// <see cref="ICatInterface"/>  -  tuning, mode, power, band  -  and the readouts
     /// (frequency, mode, power, a live S-meter) are read straight back over CAT.
     /// </summary>
     internal static class ControlScreen
@@ -20,7 +20,7 @@ namespace FT891.Demo
         public static async Task RunAsync(ICatInterface cat)
         {
             Ui.SafeClear();
-            Ui.Title("Radio Control  —  live front panel");
+            Ui.Title("Radio Control   -   live front panel");
             DrawStaticLabels();
 
             while (true)
@@ -71,7 +71,7 @@ namespace FT891.Demo
             Ui.WriteAt(2, 11, "S", ConsoleColor.DarkGray);
 
             Ui.WriteAt(2, Ui.Height - 2,
-                "←/→ 1kHz   ↑/↓ 10kHz   PgUp/PgDn band   M mode   [ / ] power   Esc back",
+                "<-/-> 1kHz   ^/v 10kHz   PgUp/PgDn band   M mode   [ / ] power   Esc back",
                 ConsoleColor.DarkGray);
         }
 

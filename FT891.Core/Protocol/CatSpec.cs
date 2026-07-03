@@ -22,7 +22,7 @@ namespace FT891.Core
     //  its entry is the maximum.
     // -----------------------------------------------------------------
     /// <summary>
-    /// The CAT response-length table — the only place that encodes
+    /// The CAT response-length table  -  the only place that encodes
     /// per-command knowledge. Presence of a command key marks it as one
     /// that produces a reply (the engine reads to the <c>';'</c>
     /// terminator); the value is the documented frame length per the
@@ -33,7 +33,7 @@ namespace FT891.Core
         /// <summary>
         /// Maps each 2-character command key (case-insensitive) to the total
         /// number of bytes its read response occupies, including the 2-char
-        /// prefix and the trailing semicolon — e.g. <c>"FA014250000;"</c>
+        /// prefix and the trailing semicolon  -  e.g. <c>"FA014250000;"</c>
         /// is 12 bytes. Commands not in the table produce no response.
         /// <c>KM</c> is variable-length; its entry is the maximum.
         /// </summary>
@@ -43,7 +43,7 @@ namespace FT891.Core
             { "FA", 12 }, { "FB", 12 },          // "FA" + 9-digit frequency + ";"
             { "MD",  5 },                         // "MD0" + 1 hex mode digit + ";"
             { "MC",  6 },                         // "MC" + 3-digit channel + ";"
-            { "MR", 28 },                         // memory block — same grid as IF
+            { "MR", 28 },                         // memory block  -  same grid as IF
             { "MT", 41 },                         // memory block + tag flag + 12-char tag
             { "PC",  6 }, { "AG",  7 },
             { "RG",  7 }, { "MG",  6 },
@@ -75,12 +75,12 @@ namespace FT891.Core
             { "RT",  4 }, { "XT",  4 },           // RX / TX clarifier on/off reads
             { "DA", 11 },                         // four 2-digit display fields
             { "LK",  4 }, { "FS",  4 },
-            { "TS",  4 },                         // TXW on/off — NOT a TX-set command
+            { "TS",  4 },                         // TXW on/off  -  NOT a TX-set command
             { "MS",  4 },
             { "AI",  4 }, { "UL",  4 },
             { "ST",  4 }, { "PS",  4 },
             { "NA",  5 },
-            { "EX", 24 },                         // menu reads — variable; value is a nominal max
+            { "EX", 24 },                         // menu reads  -  variable; value is a nominal max
         };
     }
 }

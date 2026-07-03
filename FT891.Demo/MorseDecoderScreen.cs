@@ -9,8 +9,8 @@ namespace FT891.Demo
 {
     /// <summary>
     /// Listens to the CW beacon and decodes it live. It tunes to the beacon over
-    /// CAT, then polls the S-meter as fast as it can — the meter rises and falls
-    /// with the keying — and feeds that on/off stream to a <see cref="MorseDecoder"/>.
+    /// CAT, then polls the S-meter as fast as it can  -  the meter rises and falls
+    /// with the keying  -  and feeds that on/off stream to a <see cref="MorseDecoder"/>.
     ///
     /// The console is split down the middle: the right half shows the raw decode
     /// exactly as keyed (prosigns, abbreviations and all), the left half shows the
@@ -52,7 +52,7 @@ namespace FT891.Demo
                     if (code.Length > 8000) code = code.Substring(code.Length - 8000);
                     string readable = MorseAbbreviations.Expand(text);
 
-                    Ui.WriteAt(2, 4, keyDown ? "● KEY  " : "○ key  ", keyDown ? ConsoleColor.Yellow : ConsoleColor.DarkGray);
+                    Ui.WriteAt(2, 4, keyDown ? " KEY  " : " key  ", keyDown ? ConsoleColor.Yellow : ConsoleColor.DarkGray);
 
                     string[] left = WrapTail(readable, leftW, colH);
                     string[] right = WrapTail(code, rightW, colH);
@@ -68,13 +68,13 @@ namespace FT891.Demo
 
         private static void DrawChrome(CwBeacon beacon, int midX, int top, int colH)
         {
-            Ui.Title("Morse Decoder  —  listening to the CW beacon");
+            Ui.Title("Morse Decoder   -   listening to the CW beacon");
             Ui.WriteAt(12, 4, $"{beacon.FrequencyHz / 1e6:F4} MHz   {beacon.Wpm} WPM   (decoding the S-meter over CAT)",
                        ConsoleColor.DarkGray);
 
             Ui.WriteAt(2, 5, "READABLE  (shorthand expanded)", ConsoleColor.DarkGreen);
             Ui.WriteAt(midX + 2, 5, "RAW  (dits/dahs + letters)", ConsoleColor.DarkGray);
-            for (int i = -1; i < colH; i++) Ui.WriteAt(midX, top + i, "│", ConsoleColor.DarkCyan);
+            for (int i = -1; i < colH; i++) Ui.WriteAt(midX, top + i, "", ConsoleColor.DarkCyan);
 
             Ui.WriteAt(2, Ui.Height - 1, "Esc back", ConsoleColor.DarkGray);
         }

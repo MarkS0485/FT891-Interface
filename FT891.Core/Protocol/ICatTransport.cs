@@ -11,7 +11,7 @@ namespace FT891.Core
     /// </summary>
     /// <remarks>
     /// Implementations may throw their native exception types (e.g.
-    /// <see cref="System.IO.IOException"/>, <see cref="TimeoutException"/>) —
+    /// <see cref="System.IO.IOException"/>, <see cref="TimeoutException"/>)  - 
     /// the engine converts everything that escapes a transport into
     /// <see cref="FT891Exception"/> before it reaches the caller.
     /// </remarks>

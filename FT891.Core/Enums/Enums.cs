@@ -18,7 +18,7 @@ namespace FT891.Core
         AM = 5,
         /// <summary>RTTY on the lower sideband.</summary>
         RTTY_LSB = 6,
-        /// <summary>CW reverse — CW received on the opposite (lower) sideband.</summary>
+        /// <summary>CW reverse  -  CW received on the opposite (lower) sideband.</summary>
         CW_R = 7,
         /// <summary>Data (e.g. PSK) on the lower sideband.</summary>
         DATA_LSB = 8,
@@ -41,11 +41,11 @@ namespace FT891.Core
     {
         /// <summary>AGC off.</summary>
         Off = 0,
-        /// <summary>Fast recovery — suits CW and data.</summary>
+        /// <summary>Fast recovery  -  suits CW and data.</summary>
         Fast = 1,
         /// <summary>Medium recovery.</summary>
         Mid = 2,
-        /// <summary>Slow recovery — suits SSB voice.</summary>
+        /// <summary>Slow recovery  -  suits SSB voice.</summary>
         Slow = 3,
         /// <summary>The radio picks a speed appropriate to the mode.</summary>
         Auto = 4
@@ -99,7 +99,7 @@ namespace FT891.Core
     /// </summary>
     public enum RepeaterShift
     {
-        /// <summary>No shift — transmit and receive on the same frequency.</summary>
+        /// <summary>No shift  -  transmit and receive on the same frequency.</summary>
         Simplex = 0,
         /// <summary>Transmit above the receive frequency.</summary>
         Plus = 1,
@@ -110,7 +110,7 @@ namespace FT891.Core
     /// <summary>CW transmit/receive switching styles (<c>BI</c> command).</summary>
     public enum BreakInMode
     {
-        /// <summary>Break-in off — PTT or MOX keys the transmitter.</summary>
+        /// <summary>Break-in off  -  PTT or MOX keys the transmitter.</summary>
         Off = 0,
         /// <summary>Semi break-in: TX holds for the hang delay after the last element.</summary>
         SemiBreakIn = 1,

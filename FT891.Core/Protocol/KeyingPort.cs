@@ -4,17 +4,17 @@ using System.IO.Ports;
 namespace FT891.Core
 {
     /// <summary>
-    /// Drives the FT-891's <b>second</b> USB COM port — the one that does NOT
+    /// Drives the FT-891's <b>second</b> USB COM port  -  the one that does NOT
     /// carry CAT. The radio's CP2105 USB bridge exposes two virtual serial
     /// ports: one carries the CAT protocol (use <see cref="FT891Cat"/>), the
-    /// other exposes hardware keying lines — <b>RTS = PTT</b>,
+    /// other exposes hardware keying lines  -  <b>RTS = PTT</b>,
     /// <b>DTR = CW/FSK key</b>, per Yaesu convention. No data flows on this
     /// port; only the control lines matter.
     /// </summary>
     /// <remarks>
     /// <para>
     /// <b>Hardware-only.</b> The simulator cannot model serial control lines,
-    /// so this class is only meaningful against a real radio — and the radio's
+    /// so this class is only meaningful against a real radio  -  and the radio's
     /// menus must be configured to take PTT/keying from the corresponding
     /// source (e.g. PTT SELECT = RTS).
     /// </para>
@@ -34,7 +34,7 @@ namespace FT891.Core
         public KeyingPort(string portName)
         {
             if (portName == null) throw new ArgumentNullException(nameof(portName));
-            // Baud rate is irrelevant — no data is exchanged; only RTS/DTR are used.
+            // Baud rate is irrelevant  -  no data is exchanged; only RTS/DTR are used.
             _port = new SerialPort(portName, 9600);
         }
 
@@ -74,7 +74,7 @@ namespace FT891.Core
                     _port.Close();
                 }
             }
-            catch { /* never throws — TX safety is best-effort on teardown */ }
+            catch { /* never throws  -  TX safety is best-effort on teardown */ }
         }
 
         /// <summary>Drops both lines and releases the port. Never throws; safe

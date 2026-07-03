@@ -46,7 +46,7 @@ namespace FT891.Tests
 
         [Fact]
         public void ToString_reads_like_documentation()
-            => Assert.Equal("5–100", FT891Ranges.TxPowerWatts.ToString());
+            => Assert.Equal("5-100", FT891Ranges.TxPowerWatts.ToString());
 
         [Fact]
         public void Every_published_range_is_well_formed()

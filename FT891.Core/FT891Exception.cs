@@ -5,9 +5,9 @@ namespace FT891.Core
 {
     /// <summary>
     /// The single exception type thrown by FT891.Core. Every runtime failure
-    /// that escapes the library's public API — a connection that cannot be
+    /// that escapes the library's public API  -  a connection that cannot be
     /// opened, a radio that does not respond, a transport fault mid-command,
-    /// or a reply that cannot be parsed — surfaces as this one type, so a
+    /// or a reply that cannot be parsed  -  surfaces as this one type, so a
     /// single <c>catch (FT891Exception)</c> handles them all.
     /// </summary>
     /// <remarks>
@@ -16,13 +16,13 @@ namespace FT891.Core
     /// <see cref="System.IO.IOException"/>, <see cref="FormatException"/>)
     /// is preserved in <see cref="Exception.InnerException"/>, and
     /// <see cref="Exception.Message"/> describes what the library was doing
-    /// when it failed — including the CAT command involved and, for parse
+    /// when it failed  -  including the CAT command involved and, for parse
     /// failures, the raw response received.
     /// </para>
     /// <para>
     /// Argument-validation errors (developer misuse, e.g. passing
     /// <see langword="null"/> where a value is required) are deliberately
-    /// <b>not</b> wrapped — they throw the standard
+    /// <b>not</b> wrapped  -  they throw the standard
     /// <see cref="ArgumentNullException"/> / <see cref="ArgumentException"/>
     /// family, because they indicate a bug in the calling code rather than a
     /// runtime condition worth handling.
@@ -54,7 +54,7 @@ namespace FT891.Core
             : base(info, context) { }
 
         // -------------------------------------------------------------
-        //  Factory helpers — the single place each failure category's
+        //  Factory helpers  -  the single place each failure category's
         //  message wording lives, so call sites stay one-liners.
         // -------------------------------------------------------------
 
@@ -63,12 +63,12 @@ namespace FT891.Core
                                                int attempts = 1)
             => new FT891Exception(
                 $"Radio did not respond to '{command}' (" +
-                (got > 0 ? $"{got} byte(s) received, no ';' terminator — expected a {expected}-byte reply"
+                (got > 0 ? $"{got} byte(s) received, no ';' terminator  -  expected a {expected}-byte reply"
                          : "no reply") + ")" +
                 (attempts > 1 ? $" after {attempts} attempts" : "") + ". " +
                 "Check the radio is on and the cable/port settings are correct.", inner);
 
-        /// <summary>The radio answered <c>?;</c> — it rejected the command.</summary>
+        /// <summary>The radio answered <c>?;</c>  -  it rejected the command.</summary>
         internal static FT891Exception Rejected(string command, int attempts = 1)
             => new FT891Exception(
                 $"Radio rejected '{command}' (replied \"?;\")" +

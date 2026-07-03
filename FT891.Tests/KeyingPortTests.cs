@@ -6,7 +6,7 @@ namespace FT891.Tests
 {
     /// <summary>
     /// KeyingPort: the closed-state contract. The Open()/line-driving paths
-    /// need a real COM port and are documented as hardware-only — these tests
+    /// need a real COM port and are documented as hardware-only  -  these tests
     /// cover everything that doesn't.
     /// </summary>
     public class KeyingPortTests
@@ -44,7 +44,7 @@ namespace FT891.Tests
         public void Close_and_Dispose_never_throw()
         {
             var port = new KeyingPort("COM254");
-            port.Close();        // never opened — still fine
+            port.Close();        // never opened  -  still fine
             port.Close();
             port.Dispose();
             port.Dispose();      // double-Dispose safe

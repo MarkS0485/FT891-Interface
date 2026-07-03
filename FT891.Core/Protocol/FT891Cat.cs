@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace FT891.Core
 {
     // -----------------------------------------------------------------
-    //  Implementation  —  every method is a one-liner parse on top of
+    //  Implementation   -   every method is a one-liner parse on top of
     //  the single TransceiveAsync call.  No per-command read loops.
     // -----------------------------------------------------------------
 
@@ -97,7 +97,7 @@ namespace FT891.Core
             InterCommandDelayMs = 0;                  // measure the radio, not our own pacing
             try
             {
-                await Read("ID;", cancellationToken); // warm-up — not timed
+                await Read("ID;", cancellationToken); // warm-up  -  not timed
 
                 samples = Math.Max(1, samples);
                 var sw = Stopwatch.StartNew();
@@ -337,7 +337,7 @@ namespace FT891.Core
         /// <inheritdoc/>
         public async Task<(bool On, int Frequency)> GetManualNotchAsync(CancellationToken cancellationToken = default)
         {
-            // BP P2 selects: 0 = on/off, 1 = frequency — one round-trip each.
+            // BP P2 selects: 0 = on/off, 1 = frequency  -  one round-trip each.
             bool on   = await Get("BP00;", r => r.Substring(4, 3) != "000", cancellationToken).ConfigureAwait(false);
             int  freq = await Get("BP01;", r => int.Parse(r.Substring(4, 3)), cancellationToken).ConfigureAwait(false);
             return (on, freq);
@@ -363,7 +363,7 @@ namespace FT891.Core
         /// <inheritdoc/>
         public async Task<(bool On, int Frequency)> GetContourAsync(CancellationToken cancellationToken = default)
         {
-            // CO P2 selects: 00 = on/off, 01 = frequency — one round-trip each.
+            // CO P2 selects: 00 = on/off, 01 = frequency  -  one round-trip each.
             bool on   = await Get("CO00;", r => r.Substring(4, 4) != "0000", cancellationToken).ConfigureAwait(false);
             int  freq = await Get("CO01;", r => int.Parse(r.Substring(4, 4)), cancellationToken).ConfigureAwait(false);
             return (on, freq);
@@ -417,7 +417,7 @@ namespace FT891.Core
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             // The FT-891 has no free-text keying command: text is loaded into
-            // keyer memory 1 (clobbering it) and played back with KY6 — the
+            // keyer memory 1 (clobbering it) and played back with KY6  -  the
             // same mechanism Hamlib uses. 50 chars per memory load.
             text = text.ToUpper();
             for (int i = 0; i < text.Length; i += 50)
@@ -428,7 +428,7 @@ namespace FT891.Core
         }
         /// <inheritdoc/>
         public Task PlayKeyerMemoryAsync(int slot, CancellationToken cancellationToken = default)
-            // KY P1: '6'–'9' play keyer memories 1–4, 'A' plays memory 5.
+            // KY P1: '6'-'9' play keyer memories 1-4, 'A' plays memory 5.
             => Set($"KY{"6789A"[FT891Ranges.KeyerMemorySlot.Clamp(slot) - 1]};", cancellationToken);
         /// <inheritdoc/>
         public Task<string> GetKeyerMemoryAsync(int slot, CancellationToken cancellationToken = default)
@@ -473,8 +473,8 @@ namespace FT891.Core
         public Task SetSpeechProcessorLevelAsync(int level, CancellationToken cancellationToken = default)
             => Set($"PL{FT891Ranges.SpeechProcessorLevel.Clamp(level):D3};", cancellationToken);
 
-        // Clarifier — the FT-891 has no CF command. State lives in the IF
-        // frame (sign @14, offset @15–18, RX-clar flag @19); on/off is set
+        // Clarifier  -  the FT-891 has no CF command. State lives in the IF
+        // frame (sign @14, offset @15-18, RX-clar flag @19); on/off is set
         // with RT, and the offset with RC (clear) + RU/RD (step up/down by
         // an absolute amount).
         /// <inheritdoc/>
@@ -539,7 +539,7 @@ namespace FT891.Core
         /// <inheritdoc/>
         public async Task<RadioInfo> GetRadioInfoAsync(CancellationToken cancellationToken = default)
         {
-            // The IF frame carries channel/frequency/clarifier/mode — but no
+            // The IF frame carries channel/frequency/clarifier/mode  -  but no
             // TX or split flags (IF P10 is the repeater shift). Those need
             // their own one-byte reads: TX; and ST;.
             var info = await Get("IF;", r => new RadioInfo(

@@ -17,8 +17,8 @@ namespace FT891.Core
     /// <remarks>
     /// <para>
     /// Unless noted otherwise, every method that talks to the radio throws
-    /// <see cref="FT891Exception"/> on any runtime failure — connection not
-    /// open, radio not responding, transport fault, or unparseable reply —
+    /// <see cref="FT891Exception"/> on any runtime failure  -  connection not
+    /// open, radio not responding, transport fault, or unparseable reply  - 
     /// with the original error preserved as the inner exception. Numeric
     /// setter arguments are clamped to the radio's legal range rather than
     /// rejected.
@@ -50,7 +50,7 @@ namespace FT891.Core
 
         /// <summary>
         /// Minimum gap, in milliseconds, enforced between consecutive CAT
-        /// commands — the radio is slower than the library, and command
+        /// commands  -  the radio is slower than the library, and command
         /// bursts (e.g. polling loops) can outrun it. Default 10; 0 disables.
         /// </summary>
         int InterCommandDelayMs { get; set; }
@@ -58,7 +58,7 @@ namespace FT891.Core
         /// <summary>
         /// Number of extra attempts to make when a command times out before
         /// giving up. 0 (the default) means a single attempt. Only timeouts
-        /// retry — parse failures, not-connected, and transport faults fail
+        /// retry  -  parse failures, not-connected, and transport faults fail
         /// immediately. Negative values clamp to 0.
         /// </summary>
         int TimeoutRetryCount { get; set; }
@@ -70,10 +70,10 @@ namespace FT891.Core
         string LastCommand { get; }
 
         /// <summary>
-        /// The raw reply text of the last <b>completed</b> command — the exact
+        /// The raw reply text of the last <b>completed</b> command  -  the exact
         /// frame taken off the wire. <see cref="string.Empty"/> after a
         /// set-only command (which produces no reply); null before any command
-        /// has completed. A failed command leaves the previous value intact —
+        /// has completed. A failed command leaves the previous value intact  - 
         /// except a parse failure, where the reply itself was read
         /// successfully and IS captured here, letting you inspect exactly what
         /// the radio said.
@@ -82,7 +82,7 @@ namespace FT891.Core
 
         /// <summary>
         /// A copy of the exact bytes taken off the wire by the last completed
-        /// command — empty after a set-only command, null before any command
+        /// command  -  empty after a set-only command, null before any command
         /// has completed. Each call returns a fresh copy.
         /// </summary>
         /// <returns>The raw response bytes, or null.</returns>
@@ -91,15 +91,15 @@ namespace FT891.Core
         /// <summary>
         /// Raised with each frame as it is sent to the radio (once per
         /// attempt, so <see cref="TimeoutRetryCount"/> retries raise it
-        /// again). Keep handlers fast — they run inside the command lock;
+        /// again). Keep handlers fast  -  they run inside the command lock;
         /// exceptions they throw are ignored.
         /// </summary>
         event Action<string> FrameSent;
 
         /// <summary>
         /// Raised with each raw reply as it is taken off the wire (completed
-        /// reads only — never for set-only commands or timed-out attempts).
-        /// Keep handlers fast — they run inside the command lock; exceptions
+        /// reads only  -  never for set-only commands or timed-out attempts).
+        /// Keep handlers fast  -  they run inside the command lock; exceptions
         /// they throw are ignored.
         /// </summary>
         event Action<string> FrameReceived;
@@ -120,14 +120,14 @@ namespace FT891.Core
 
         /// <summary>
         /// Runs every read command in the interface against the radio, in
-        /// sequence, and reports one <c>(Function, Result)</c> entry each —
-        /// <c>"PASS"</c>, or <c>"FAIL — ExceptionType: message"</c> — so the
+        /// sequence, and reports one <c>(Function, Result)</c> entry each  - 
+        /// <c>"PASS"</c>, or <c>"FAIL  -  ExceptionType: message"</c>  -  so the
         /// list can be iterated to show exactly which calls aren't working.
         /// Read-only on purpose: a diagnostic must never key the transmitter
         /// or change the radio's state. (<see cref="ReadMemoryAsync"/> is
-        /// excluded — it fails legitimately on an unprogrammed channel, which
+        /// excluded  -  it fails legitimately on an unprogrammed channel, which
         /// would read as a false alarm.) Command failures are reported in the
-        /// list, never raised; cancellation is the exception — it stops the
+        /// list, never raised; cancellation is the exception  -  it stops the
         /// run and propagates, discarding the partial report.
         /// </summary>
         /// <param name="cancellationToken">Stops the diagnostic run; the partial report is discarded.</param>
@@ -141,7 +141,7 @@ namespace FT891.Core
         /// <returns>Frequency in Hz, e.g. 14074000.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<long>          GetVfoAFrequencyAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the VFO-A frequency (<c>FA…;</c>).</summary>
+        /// <summary>Sets the VFO-A frequency (<c>FA...;</c>).</summary>
         /// <param name="hz">Frequency in Hz, e.g. 14074000.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -151,7 +151,7 @@ namespace FT891.Core
         /// <returns>Frequency in Hz.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<long>          GetVfoBFrequencyAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the VFO-B frequency (<c>FB…;</c>).</summary>
+        /// <summary>Sets the VFO-B frequency (<c>FB...;</c>).</summary>
         /// <param name="hz">Frequency in Hz.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -176,7 +176,7 @@ namespace FT891.Core
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                BandDownAsync(CancellationToken cancellationToken = default);
-        /// <summary>Jumps directly to a ham band (<c>BS…;</c>).</summary>
+        /// <summary>Jumps directly to a ham band (<c>BS...;</c>).</summary>
         /// <param name="band">The band to select.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -201,7 +201,7 @@ namespace FT891.Core
         /// <returns>The current <see cref="OperatingMode"/>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<OperatingMode> GetModeAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the operating mode (<c>MD0…;</c>).</summary>
+        /// <summary>Sets the operating mode (<c>MD0...;</c>).</summary>
         /// <param name="mode">The mode to select.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -214,7 +214,7 @@ namespace FT891.Core
         /// <returns>The channel number.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetMemoryChannelAsync(CancellationToken cancellationToken = default);
-        /// <summary>Selects a memory channel (<c>MC…;</c>).</summary>
+        /// <summary>Selects a memory channel (<c>MC...;</c>).</summary>
         /// <param name="channel">The channel number to select.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -227,14 +227,14 @@ namespace FT891.Core
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                CopyMemoryToVfoAAsync(CancellationToken cancellationToken = default);
-        /// <summary>Steps the memory channel up or down (<c>CH…;</c>).</summary>
+        /// <summary>Steps the memory channel up or down (<c>CH...;</c>).</summary>
         /// <param name="up"><see langword="true"/> for up, <see langword="false"/> for down.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                ChannelUpDownAsync(bool up, CancellationToken cancellationToken = default);
         /// <summary>
         /// Programs a memory channel with a frequency, mode and optional
-        /// 8-character tag (<c>MW…;</c> untagged, <c>MT…;</c> tagged).
+        /// 8-character tag (<c>MW...;</c> untagged, <c>MT...;</c> tagged).
         /// </summary>
         /// <param name="ch">Channel number to write.</param>
         /// <param name="hz">Frequency in Hz.</param>
@@ -244,7 +244,7 @@ namespace FT891.Core
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                WriteMemoryAsync(int ch, long hz, OperatingMode mode, string tag = "",
                                              CancellationToken cancellationToken = default);
-        /// <summary>Reads a memory channel's frequency and mode (<c>MR…;</c>).
+        /// <summary>Reads a memory channel's frequency and mode (<c>MR...;</c>).
         /// Fails on an unprogrammed channel.</summary>
         /// <param name="channel">Channel number to read.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
@@ -262,12 +262,12 @@ namespace FT891.Core
 
         // ---------------- TX / PTT ----------------
 
-        /// <summary>Reports whether the radio is currently transmitting (<c>TX;</c> — covers CAT, PTT and keyer TX).</summary>
+        /// <summary>Reports whether the radio is currently transmitting (<c>TX;</c>  -  covers CAT, PTT and keyer TX).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
         /// <returns><see langword="true"/> while transmitting.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          IsTransmittingAsync(CancellationToken cancellationToken = default);
-        /// <summary>Keys or unkeys the transmitter via MOX (<c>MX…;</c>). Use with care.</summary>
+        /// <summary>Keys or unkeys the transmitter via MOX (<c>MX...;</c>). Use with care.</summary>
         /// <param name="active"><see langword="true"/> to transmit, <see langword="false"/> to receive.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -277,7 +277,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when split is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetSplitAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns split operation on or off (<c>ST…;</c>).</summary>
+        /// <summary>Turns split operation on or off (<c>ST...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable split.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -290,7 +290,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when powered on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetPowerAsync(CancellationToken cancellationToken = default);
-        /// <summary>Powers the radio on or off (<c>PS…;</c>).</summary>
+        /// <summary>Powers the radio on or off (<c>PS...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to power on.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -300,8 +300,8 @@ namespace FT891.Core
         /// <returns>TX power in watts.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetTxPowerAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the TX power (<c>PC…;</c>).</summary>
-        /// <param name="watts">TX power in watts; clamped to 5–100.</param>
+        /// <summary>Sets the TX power (<c>PC...;</c>).</summary>
+        /// <param name="watts">TX power in watts; clamped to 5-100.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetTxPowerAsync(int watts, CancellationToken cancellationToken = default);
@@ -310,51 +310,51 @@ namespace FT891.Core
 
         /// <summary>Reads the AF (volume) gain (<c>AG0;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Gain, 0–255.</returns>
+        /// <returns>Gain, 0-255.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetAfGainAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the AF (volume) gain (<c>AG0…;</c>).</summary>
-        /// <param name="level">Gain; clamped to 0–255.</param>
+        /// <summary>Sets the AF (volume) gain (<c>AG0...;</c>).</summary>
+        /// <param name="level">Gain; clamped to 0-255.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetAfGainAsync(int level, CancellationToken cancellationToken = default);
         /// <summary>Reads the RF gain (<c>RG0;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Gain, 0–30.</returns>
+        /// <returns>Gain, 0-30.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetRfGainAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the RF gain (<c>RG0…;</c>).</summary>
-        /// <param name="level">Gain; clamped to 0–30.</param>
+        /// <summary>Sets the RF gain (<c>RG0...;</c>).</summary>
+        /// <param name="level">Gain; clamped to 0-30.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetRfGainAsync(int level, CancellationToken cancellationToken = default);
         /// <summary>Reads the microphone gain (<c>MG;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Gain, 0–100.</returns>
+        /// <returns>Gain, 0-100.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetMicGainAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the microphone gain (<c>MG…;</c>).</summary>
-        /// <param name="level">Gain; clamped to 0–100.</param>
+        /// <summary>Sets the microphone gain (<c>MG...;</c>).</summary>
+        /// <param name="level">Gain; clamped to 0-100.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetMicGainAsync(int level, CancellationToken cancellationToken = default);
         /// <summary>Reads the squelch level (<c>SQ0;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Level, 0–100.</returns>
+        /// <returns>Level, 0-100.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetSqlLevelAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the squelch level (<c>SQ0…;</c>).</summary>
-        /// <param name="level">Level; clamped to 0–100.</param>
+        /// <summary>Sets the squelch level (<c>SQ0...;</c>).</summary>
+        /// <param name="level">Level; clamped to 0-100.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetSqlLevelAsync(int level, CancellationToken cancellationToken = default);
         /// <summary>Reads the TX monitor level (<c>ML1;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Level, 0–100.</returns>
+        /// <returns>Level, 0-100.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetMonitorLevelAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the TX monitor level (<c>ML1…;</c>).</summary>
-        /// <param name="level">Level; clamped to 0–100.</param>
+        /// <summary>Sets the TX monitor level (<c>ML1...;</c>).</summary>
+        /// <param name="level">Level; clamped to 0-100.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetMonitorLevelAsync(int level, CancellationToken cancellationToken = default);
@@ -367,7 +367,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when the attenuator is in line.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetRfAttenuatorAsync(CancellationToken cancellationToken = default);
-        /// <summary>Engages or bypasses the RF attenuator (<c>RA0…;</c>).</summary>
+        /// <summary>Engages or bypasses the RF attenuator (<c>RA0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to engage the attenuator.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -377,7 +377,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when the preamp is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetPreampAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns the receive preamp on or off (<c>PA0…;</c>).</summary>
+        /// <summary>Turns the receive preamp on or off (<c>PA0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable the preamp.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -387,7 +387,7 @@ namespace FT891.Core
         /// <returns>The current <see cref="TunerState"/>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<TunerState>    GetTunerStateAsync(CancellationToken cancellationToken = default);
-        /// <summary>Controls the antenna tuner: off, on, or start a tuning cycle (<c>AC00…;</c>).</summary>
+        /// <summary>Controls the antenna tuner: off, on, or start a tuning cycle (<c>AC00...;</c>).</summary>
         /// <param name="state">The desired tuner state; <see cref="TunerState.Start"/> begins tuning.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -400,7 +400,7 @@ namespace FT891.Core
         /// <returns>The current <see cref="AgcMode"/>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<AgcMode>       GetAgcModeAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the AGC mode (<c>GT0…;</c>).</summary>
+        /// <summary>Sets the AGC mode (<c>GT0...;</c>).</summary>
         /// <param name="mode">The AGC mode to select.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -410,18 +410,18 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when noise reduction is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetNoiseReductionAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns DSP noise reduction on or off (<c>NR0…;</c>).</summary>
+        /// <summary>Turns DSP noise reduction on or off (<c>NR0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetNoiseReductionAsync(bool on, CancellationToken cancellationToken = default);
         /// <summary>Reads the noise reduction level (<c>RL0;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Level, 1–15.</returns>
+        /// <returns>Level, 1-15.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetNoiseReductionLevelAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the noise reduction level (<c>RL0…;</c>).</summary>
-        /// <param name="level">Level; clamped to 1–15.</param>
+        /// <summary>Sets the noise reduction level (<c>RL0...;</c>).</summary>
+        /// <param name="level">Level; clamped to 1-15.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetNoiseReductionLevelAsync(int level, CancellationToken cancellationToken = default);
@@ -430,18 +430,18 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when the noise blanker is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetNoiseBlankerAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns the noise blanker on or off (<c>NB0…;</c>).</summary>
+        /// <summary>Turns the noise blanker on or off (<c>NB0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetNoiseBlankerAsync(bool on, CancellationToken cancellationToken = default);
         /// <summary>Reads the noise blanker level (<c>NL0;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Level, 1–10.</returns>
+        /// <returns>Level, 1-10.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetNoiseBlankerLevelAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the noise blanker level (<c>NL0…;</c>).</summary>
-        /// <param name="level">Level; clamped to 1–10.</param>
+        /// <summary>Sets the noise blanker level (<c>NL0...;</c>).</summary>
+        /// <param name="level">Level; clamped to 1-10.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetNoiseBlankerLevelAsync(int level, CancellationToken cancellationToken = default);
@@ -450,20 +450,20 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when the auto notch is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetAutoNotchAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns the auto (DNF) notch filter on or off (<c>BC0…;</c>).</summary>
+        /// <summary>Turns the auto (DNF) notch filter on or off (<c>BC0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetAutoNotchAsync(bool on, CancellationToken cancellationToken = default);
         /// <summary>Reads the manual notch filter state and frequency
-        /// (<c>BP00;</c> + <c>BP01;</c> — two round-trips).</summary>
+        /// (<c>BP00;</c> + <c>BP01;</c>  -  two round-trips).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns><c>On</c> plus the notch <c>Frequency</c> setting (×10 Hz steps, 1–320).</returns>
+        /// <returns><c>On</c> plus the notch <c>Frequency</c> setting (x10 Hz steps, 1-320).</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<(bool On, int Frequency)>       GetManualNotchAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the manual notch filter (<c>BP00…;</c> + <c>BP01…;</c>).</summary>
+        /// <summary>Sets the manual notch filter (<c>BP00...;</c> + <c>BP01...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
-        /// <param name="frequency">Notch frequency setting; clamped to 1–320 (×10 Hz steps).</param>
+        /// <param name="frequency">Notch frequency setting; clamped to 1-320 (x10 Hz steps).</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetManualNotchAsync(bool on, int frequency, CancellationToken cancellationToken = default);
@@ -472,7 +472,7 @@ namespace FT891.Core
         /// <returns><c>On</c> plus the signed <c>Shift</c> in Hz.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<(bool On, int Shift)>           GetIfShiftAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the IF shift (<c>IS0…;</c>).</summary>
+        /// <summary>Sets the IF shift (<c>IS0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="shiftHz">Signed shift in Hz.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
@@ -483,20 +483,20 @@ namespace FT891.Core
         /// <returns>The bandwidth index (meaning depends on the current mode).</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetBandwidthAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the IF bandwidth (width) by selection index (<c>SH01…;</c>).</summary>
+        /// <summary>Sets the IF bandwidth (width) by selection index (<c>SH01...;</c>).</summary>
         /// <param name="index">The bandwidth index (meaning depends on the current mode).</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetBandwidthAsync(int index, CancellationToken cancellationToken = default);
         /// <summary>Reads the contour filter state and frequency
-        /// (<c>CO00;</c> + <c>CO01;</c> — two round-trips).</summary>
+        /// (<c>CO00;</c> + <c>CO01;</c>  -  two round-trips).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns><c>On</c> plus the contour <c>Frequency</c> in Hz (10–3200).</returns>
+        /// <returns><c>On</c> plus the contour <c>Frequency</c> in Hz (10-3200).</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<(bool On, int Frequency)> GetContourAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the contour filter (<c>CO00…;</c> + <c>CO01…;</c>).</summary>
+        /// <summary>Sets the contour filter (<c>CO00...;</c> + <c>CO01...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
-        /// <param name="frequencyHz">Contour frequency in Hz; clamped to 10–3200.</param>
+        /// <param name="frequencyHz">Contour frequency in Hz; clamped to 10-3200.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetContourAsync(bool on, int frequencyHz, CancellationToken cancellationToken = default);
@@ -508,8 +508,8 @@ namespace FT891.Core
         /// <returns>Speed in words per minute.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetKeySpeedAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the CW keyer speed (<c>KS…;</c>).</summary>
-        /// <param name="wpm">Speed in words per minute; clamped to 4–60.</param>
+        /// <summary>Sets the CW keyer speed (<c>KS...;</c>).</summary>
+        /// <param name="wpm">Speed in words per minute; clamped to 4-60.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetKeySpeedAsync(int wpm, CancellationToken cancellationToken = default);
@@ -518,7 +518,7 @@ namespace FT891.Core
         /// <returns>The pitch index (each step = 10 Hz starting at 300 Hz).</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetKeyPitchAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the CW key (sidetone) pitch by index (<c>KP…;</c>).</summary>
+        /// <summary>Sets the CW key (sidetone) pitch by index (<c>KP...;</c>).</summary>
         /// <param name="index">The pitch index (each step = 10 Hz starting at 300 Hz).</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -528,18 +528,18 @@ namespace FT891.Core
         /// <returns>The current <see cref="BreakInMode"/>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<BreakInMode>   GetBreakInModeAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the CW break-in mode (<c>BI…;</c>).</summary>
+        /// <summary>Sets the CW break-in mode (<c>BI...;</c>).</summary>
         /// <param name="mode">The break-in mode to select.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetBreakInModeAsync(BreakInMode mode, CancellationToken cancellationToken = default);
-        /// <summary>Reads the semi break-in (TX→RX hang) delay (<c>SD;</c>).</summary>
+        /// <summary>Reads the semi break-in (TX->RX hang) delay (<c>SD;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
         /// <returns>Delay in milliseconds.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetSemiBreakInDelayAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the semi break-in (TX→RX hang) delay (<c>SD…;</c>).</summary>
-        /// <param name="ms">Delay in milliseconds; clamped to 1–2500.</param>
+        /// <summary>Sets the semi break-in (TX->RX hang) delay (<c>SD...;</c>).</summary>
+        /// <param name="ms">Delay in milliseconds; clamped to 1-2500.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetSemiBreakInDelayAsync(int ms, CancellationToken cancellationToken = default);
@@ -548,7 +548,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when the spot tone is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetCwSpotAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns the CW spot tone on or off (<c>CS…;</c>).</summary>
+        /// <summary>Turns the CW spot tone on or off (<c>CS...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -558,7 +558,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when the keyer is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetKeyerAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns the internal electronic keyer on or off (<c>KR…;</c>).</summary>
+        /// <summary>Turns the internal electronic keyer on or off (<c>KR...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -566,28 +566,28 @@ namespace FT891.Core
         /// <summary>
         /// Sends text as CW. The FT-891 has no free-text keying command, so
         /// each 50-character chunk is loaded into <b>keyer memory 1</b>
-        /// (overwriting it) and played back (<c>KM1…;</c> + <c>KY6;</c>).
-        /// The radio transmits — make sure that is what you want.
+        /// (overwriting it) and played back (<c>KM1...;</c> + <c>KY6;</c>).
+        /// The radio transmits  -  make sure that is what you want.
         /// </summary>
         /// <param name="text">The text to send; converted to upper case. Must not be null.</param>
         /// <param name="cancellationToken">Cancels between chunks; already-keyed text still transmits.</param>
         /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SendCwAsync(string text, CancellationToken cancellationToken = default);
-        /// <summary>Plays a CW keyer memory slot over the air (<c>KY…;</c>).
-        /// The radio transmits — make sure that is what you want.</summary>
-        /// <param name="slot">Slot number; clamped to 1–5.</param>
+        /// <summary>Plays a CW keyer memory slot over the air (<c>KY...;</c>).
+        /// The radio transmits  -  make sure that is what you want.</summary>
+        /// <param name="slot">Slot number; clamped to 1-5.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                PlayKeyerMemoryAsync(int slot, CancellationToken cancellationToken = default);
-        /// <summary>Reads a CW keyer memory slot's message (<c>KM…;</c> — variable-length reply).</summary>
-        /// <param name="slot">Slot number; clamped to 1–5.</param>
+        /// <summary>Reads a CW keyer memory slot's message (<c>KM...;</c>  -  variable-length reply).</summary>
+        /// <param name="slot">Slot number; clamped to 1-5.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
         /// <returns>The stored message, trimmed.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<string>        GetKeyerMemoryAsync(int slot, CancellationToken cancellationToken = default);
-        /// <summary>Writes a CW keyer memory slot's message (<c>KM…;</c>).</summary>
-        /// <param name="slot">Slot number; clamped to 1–5.</param>
+        /// <summary>Writes a CW keyer memory slot's message (<c>KM...;</c>).</summary>
+        /// <param name="slot">Slot number; clamped to 1-5.</param>
         /// <param name="msg">The message; truncated to 50 characters. Must not be null.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="ArgumentNullException"><paramref name="msg"/> is null.</exception>
@@ -601,18 +601,18 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when VOX is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetVoxAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns VOX on or off (<c>VX…;</c>).</summary>
+        /// <summary>Turns VOX on or off (<c>VX...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetVoxAsync(bool on, CancellationToken cancellationToken = default);
         /// <summary>Reads the VOX gain (<c>VG;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>Gain, 0–100.</returns>
+        /// <returns>Gain, 0-100.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetVoxGainAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the VOX gain (<c>VG…;</c>).</summary>
-        /// <param name="level">Gain; clamped to 0–100.</param>
+        /// <summary>Sets the VOX gain (<c>VG...;</c>).</summary>
+        /// <param name="level">Gain; clamped to 0-100.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetVoxGainAsync(int level, CancellationToken cancellationToken = default);
@@ -621,8 +621,8 @@ namespace FT891.Core
         /// <returns>Delay in milliseconds.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetVoxDelayAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the VOX delay (<c>VD…;</c>).</summary>
-        /// <param name="ms">Delay in milliseconds; clamped to 0–3000.</param>
+        /// <summary>Sets the VOX delay (<c>VD...;</c>).</summary>
+        /// <param name="ms">Delay in milliseconds; clamped to 0-3000.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetVoxDelayAsync(int ms, CancellationToken cancellationToken = default);
@@ -634,43 +634,43 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when the processor is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetSpeechProcessorAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns the speech processor on or off (<c>PR0…;</c>).</summary>
+        /// <summary>Turns the speech processor on or off (<c>PR0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetSpeechProcessorAsync(bool on, CancellationToken cancellationToken = default);
         /// <summary>Reads the speech processor level (<c>PL;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>The level, 0–100.</returns>
+        /// <returns>The level, 0-100.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetSpeechProcessorLevelAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the speech processor level (<c>PL…;</c>).</summary>
-        /// <param name="level">Level; clamped to 0–100.</param>
+        /// <summary>Sets the speech processor level (<c>PL...;</c>).</summary>
+        /// <param name="level">Level; clamped to 0-100.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetSpeechProcessorLevelAsync(int level, CancellationToken cancellationToken = default);
 
         // ---------------- Clarifier ----------------
 
-        /// <summary>Reads the clarifier (RIT) state and offset — decoded from
+        /// <summary>Reads the clarifier (RIT) state and offset  -  decoded from
         /// the <c>IF;</c> frame (the FT-891 has no <c>CF</c> command).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
         /// <returns><c>On</c> plus the signed <c>OffsetHz</c>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<(bool On, int OffsetHz)> GetClarifierAsync(CancellationToken cancellationToken = default);
         /// <summary>Sets the clarifier (RIT) state and offset
-        /// (<c>RT…;</c> on/off, then <c>RC;</c> clear + <c>RU…;</c>/<c>RD…;</c> step).</summary>
+        /// (<c>RT...;</c> on/off, then <c>RC;</c> clear + <c>RU...;</c>/<c>RD...;</c> step).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
-        /// <param name="offsetHz">Signed offset in Hz, −9999…+9999.</param>
+        /// <param name="offsetHz">Signed offset in Hz, -9999...+9999.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetClarifierAsync(bool on, int offsetHz, CancellationToken cancellationToken = default);
-        /// <summary>Steps the clarifier offset up (<c>RU…;</c>).</summary>
+        /// <summary>Steps the clarifier offset up (<c>RU...;</c>).</summary>
         /// <param name="steps">Number of steps to move.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                ClarifierUpAsync(int steps, CancellationToken cancellationToken = default);
-        /// <summary>Steps the clarifier offset down (<c>RD…;</c>).</summary>
+        /// <summary>Steps the clarifier offset down (<c>RD...;</c>).</summary>
         /// <param name="steps">Number of steps to move.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -687,18 +687,18 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when CTCSS is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetCtcssAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns CTCSS tone operation on or off (<c>CT0…;</c>).</summary>
+        /// <summary>Turns CTCSS tone operation on or off (<c>CT0...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetCtcssAsync(bool on, CancellationToken cancellationToken = default);
         /// <summary>Reads the selected CTCSS tone number (<c>CN00;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>The tone table index, 0–49.</returns>
+        /// <returns>The tone table index, 0-49.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetCtcssDcsNumberAsync(CancellationToken cancellationToken = default);
-        /// <summary>Selects a CTCSS tone by table number (<c>CN00…;</c>).</summary>
-        /// <param name="n">Tone table index; clamped to 0–49.</param>
+        /// <summary>Selects a CTCSS tone by table number (<c>CN00...;</c>).</summary>
+        /// <param name="n">Tone table index; clamped to 0-49.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                SetCtcssDcsNumberAsync(int n, CancellationToken cancellationToken = default);
@@ -708,7 +708,7 @@ namespace FT891.Core
         /// <returns>The current <see cref="RepeaterShift"/>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<RepeaterShift> GetRepeaterShiftAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the repeater shift direction (<c>OS0…;</c>).</summary>
+        /// <summary>Sets the repeater shift direction (<c>OS0...;</c>).</summary>
         /// <param name="shift">The shift direction.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -721,7 +721,7 @@ namespace FT891.Core
         /// <returns>The current <see cref="ScanMode"/>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<ScanMode>      GetScanModeAsync(CancellationToken cancellationToken = default);
-        /// <summary>Starts or stops scanning (<c>SC…;</c>).</summary>
+        /// <summary>Starts or stops scanning (<c>SC...;</c>).</summary>
         /// <param name="mode">The scan mode: off, up, or down.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -731,13 +731,13 @@ namespace FT891.Core
 
         /// <summary>Reads the S-meter (<c>SM0;</c>).</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>The raw S-meter reading, 0–255 (see <see cref="MeterScale"/> for conversions).</returns>
+        /// <returns>The raw S-meter reading, 0-255 (see <see cref="MeterScale"/> for conversions).</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<int>           GetSMeterAsync(CancellationToken cancellationToken = default);
-        /// <summary>Reads one of the radio's meters (<c>RM…;</c>): SWR, ALC, power, etc.</summary>
+        /// <summary>Reads one of the radio's meters (<c>RM...;</c>): SWR, ALC, power, etc.</summary>
         /// <param name="type">Which meter to read.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
-        /// <returns>A <see cref="MeterReading"/> with the raw 0–255 value
+        /// <returns>A <see cref="MeterReading"/> with the raw 0-255 value
         /// (see <see cref="MeterScale"/> for conversions).</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<MeterReading>  ReadMeterAsync(MeterType type, CancellationToken cancellationToken = default);
@@ -749,7 +749,7 @@ namespace FT891.Core
         /// <summary>
         /// Reads the radio's consolidated status: frequency, mode and memory
         /// channel from the <c>IF;</c> frame, plus TX state (<c>TX;</c>) and
-        /// split (<c>ST;</c>) — three short round-trips (the FT-891's
+        /// split (<c>ST;</c>)  -  three short round-trips (the FT-891's
         /// <c>IF</c> frame does not carry TX or split flags).
         /// </summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
@@ -757,7 +757,7 @@ namespace FT891.Core
         /// <see cref="RadioInfo.SMeter"/> is not part of <c>IF;</c> and reads 0).</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<RadioInfo>     GetRadioInfoAsync(CancellationToken cancellationToken = default);
-        /// <summary>Reads the radio's identification code (<c>ID;</c>) — <c>"0650"</c> for an FT-891.</summary>
+        /// <summary>Reads the radio's identification code (<c>ID;</c>)  -  <c>"0650"</c> for an FT-891.</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
         /// <returns>The ID string, e.g. <c>"0650"</c>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
@@ -770,13 +770,13 @@ namespace FT891.Core
 
         // ---------------- Display / UI ----------------
 
-        /// <summary>Reads the display/illumination settings (<c>DA;</c>) —
+        /// <summary>Reads the display/illumination settings (<c>DA;</c>)  - 
         /// contrast, backlight, LCD and TX/BUSY levels in one frame.</summary>
         /// <param name="cancellationToken">Cancels the wait for the radio's reply.</param>
         /// <returns>The current <see cref="DimmerSettings"/>.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<DimmerSettings> GetDimmerAsync(CancellationToken cancellationToken = default);
-        /// <summary>Sets the display/illumination settings (<c>DA…;</c>).
+        /// <summary>Sets the display/illumination settings (<c>DA...;</c>).
         /// All four fields are written together; read first and modify what
         /// you need.</summary>
         /// <param name="settings">The levels to apply; each is clamped to its range. Must not be null.</param>
@@ -789,7 +789,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when locked.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetLockAsync(CancellationToken cancellationToken = default);
-        /// <summary>Engages or releases the dial/panel lock (<c>LK…;</c>).</summary>
+        /// <summary>Engages or releases the dial/panel lock (<c>LK...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to lock.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -799,7 +799,7 @@ namespace FT891.Core
         /// <returns><see langword="true"/> when fast step is on.</returns>
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetFastStepAsync(CancellationToken cancellationToken = default);
-        /// <summary>Turns fast tuning step on or off (<c>FS…;</c>).</summary>
+        /// <summary>Turns fast tuning step on or off (<c>FS...;</c>).</summary>
         /// <param name="on"><see langword="true"/> to enable.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
@@ -810,7 +810,7 @@ namespace FT891.Core
         /// <exception cref="FT891Exception">The radio could not be read.</exception>
         Task<bool>          GetAutoInformationAsync(CancellationToken cancellationToken = default);
         /// <summary>
-        /// Turns Auto Information on or off (<c>AI…;</c>). Caution: when on,
+        /// Turns Auto Information on or off (<c>AI...;</c>). Caution: when on,
         /// the radio sends unsolicited frames that this library's
         /// command/response engine does not consume.
         /// </summary>
@@ -821,13 +821,13 @@ namespace FT891.Core
 
         // ---------------- Playback ----------------
 
-        /// <summary>Plays a DVS voice memory slot over the air (<c>PB0…;</c>).</summary>
-        /// <param name="slot">Slot number; clamped to 1–5.</param>
+        /// <summary>Plays a DVS voice memory slot over the air (<c>PB0...;</c>).</summary>
+        /// <param name="slot">Slot number; clamped to 1-5.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                PlaybackAsync(int slot, CancellationToken cancellationToken = default);
-        /// <summary>Loads (records into) a DVS voice memory slot (<c>LM0…;</c>).</summary>
-        /// <param name="slot">Slot number; clamped to 1–5.</param>
+        /// <summary>Loads (records into) a DVS voice memory slot (<c>LM0...;</c>).</summary>
+        /// <param name="slot">Slot number; clamped to 1-5.</param>
         /// <param name="cancellationToken">Cancels the wait for the radio to accept the command.</param>
         /// <exception cref="FT891Exception">The command could not be sent.</exception>
         Task                LoadMessageAsync(int slot, CancellationToken cancellationToken = default);
@@ -835,7 +835,7 @@ namespace FT891.Core
         // ---------------- Raw ----------------
 
         /// <summary>
-        /// Sends a raw CAT command and returns the raw response — the escape
+        /// Sends a raw CAT command and returns the raw response  -  the escape
         /// hatch for commands not covered by a typed method. A missing
         /// trailing <c>';'</c> is appended automatically.
         /// </summary>

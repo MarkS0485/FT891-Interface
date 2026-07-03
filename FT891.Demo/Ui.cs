@@ -3,7 +3,7 @@ using System;
 namespace FT891.Demo
 {
     /// <summary>
-    /// Tiny console drawing helpers — colours, bars, a heat-map ramp for the
+    /// Tiny console drawing helpers  -  colours, bars, a heat-map ramp for the
     /// waterfall, and safe cursor writes. Uses the built-in <see cref="Console"/>
     /// colour API (no ANSI) so it behaves the same in cmd, PowerShell and Windows
     /// Terminal.
@@ -13,7 +13,7 @@ namespace FT891.Demo
         public static int Width  => Math.Max(40, Console.WindowWidth);
         public static int Height => Math.Max(20, Console.WindowHeight);
 
-        // Cold→hot ramp for spectrum/waterfall intensity (0..1).
+        // Cold->hot ramp for spectrum/waterfall intensity (0..1).
         private static readonly ConsoleColor[] Heat =
         {
             ConsoleColor.Black, ConsoleColor.DarkBlue, ConsoleColor.Blue, ConsoleColor.DarkCyan,
@@ -76,10 +76,10 @@ namespace FT891.Demo
 
         public static void Title(string text)
         {
-            string bar = new string('═', Math.Min(Width - 1, text.Length + 4));
-            WriteAt(0, 0, "╔" + bar + "╗", ConsoleColor.DarkCyan);
-            WriteAt(0, 1, "║  " + text + "  ║", ConsoleColor.White);
-            WriteAt(0, 2, "╚" + bar + "╝", ConsoleColor.DarkCyan);
+            string bar = new string('', Math.Min(Width - 1, text.Length + 4));
+            WriteAt(0, 0, "" + bar + "", ConsoleColor.DarkCyan);
+            WriteAt(0, 1, "  " + text + "  ", ConsoleColor.White);
+            WriteAt(0, 2, "" + bar + "", ConsoleColor.DarkCyan);
         }
 
         public static void SafeClear()
@@ -106,7 +106,7 @@ namespace FT891.Demo
                 int j = i;
                 while (j < vals.Length && x0 + j < Width && HeatColor(vals[j]) == c) j++;
                 Console.ForegroundColor = c;
-                Console.Write(new string('█', j - i));
+                Console.Write(new string('', j - i));
                 i = j;
             }
             Console.ForegroundColor = savedFg;

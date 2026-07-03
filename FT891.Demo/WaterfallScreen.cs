@@ -6,14 +6,14 @@ namespace FT891.Demo
 {
     /// <summary>
     /// "Listen" to the tuned channel and watch the band: a live spectrum across the
-    /// tuned frequency ±12 kHz, with a scrolling waterfall underneath — the classic
+    /// tuned frequency +/-12 kHz, with a scrolling waterfall underneath  -  the classic
     /// SDR view, rendered in the console. The spectrum comes from the same band
     /// model that drives the radio's S-meter, so what you see lines up with what the
     /// scanner found.
     /// </summary>
     internal static class WaterfallScreen
     {
-        private const long SpanHz = 24_000; // ±12 kHz around centre
+        private const long SpanHz = 24_000; // +/-12 kHz around centre
 
         public static async Task RunAsync(ICatInterface cat, BandModel band)
         {
@@ -49,7 +49,7 @@ namespace FT891.Demo
                 rows[0] = spec;
 
                 // Header.
-                Ui.Title($"Waterfall  —  centre {center / 1e6:F4} MHz   span ±{SpanHz / 2000.0:F1} kHz");
+                Ui.Title($"Waterfall   -   centre {center / 1e6:F4} MHz   span +/-{SpanHz / 2000.0:F1} kHz");
                 string strong = NearestLabel(band, FreqAt(peakX));
                 Ui.WriteAt(left, 3, $"Strongest: {FreqAt(peakX) / 1e6,9:F4} MHz  {Ui.SUnit((int)(spec[peakX] * 255))}  {strong}      ",
                            ConsoleColor.Yellow);

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace FT891.Core
 {
     // -----------------------------------------------------------------
-    //  Serial engine  —  single Transmit / single Receive
+    //  Serial engine   -   single Transmit / single Receive
     // -----------------------------------------------------------------
 
     /// <summary>
@@ -28,7 +28,7 @@ namespace FT891.Core
         // means the stream is desynchronized, not that the frame is big.
         private const int MaxResponseBytes = 128;
 
-        // Yaesu radios reply "?;" when a command is rejected — unknown,
+        // Yaesu radios reply "?;" when a command is rejected  -  unknown,
         // malformed, or refused in the current state (e.g. busy tuning).
         private const string RejectReply = "?;";
 
@@ -53,7 +53,7 @@ namespace FT891.Core
         private event Action<string> _frameReceived;
 
         /// <summary>
-        /// The stock inter-command gap — the single place the default lives.
+        /// The stock inter-command gap  -  the single place the default lives.
         /// Pass a different value to any constructor for the edge cases, tune
         /// <see cref="InterCommandDelayMs"/> at runtime, or let
         /// <see cref="FT891Cat.InitializeLibraryAsync"/> calibrate it against the radio.
@@ -76,7 +76,7 @@ namespace FT891.Core
 
         /// <summary>
         /// Number of extra attempts to make when a command times out or is
-        /// rejected (<c>?;</c> — often a transient busy condition) before
+        /// rejected (<c>?;</c>  -  often a transient busy condition) before
         /// giving up. 0 (the default) means a single attempt. Parse failures,
         /// not-connected, and transport faults fail immediately. Each retry
         /// re-sends the command after the usual inter-command gap. Negative
@@ -98,18 +98,18 @@ namespace FT891.Core
         public string LastCommand => _lastCommand;
 
         /// <summary>
-        /// The raw reply text of the last <b>completed</b> command — the exact
+        /// The raw reply text of the last <b>completed</b> command  -  the exact
         /// frame taken off the wire. <see cref="string.Empty"/> after a
         /// set-only command (which produces no reply); null before any
         /// command has completed. A failed command leaves the previous value
-        /// intact — except a parse failure, where the reply itself was read
+        /// intact  -  except a parse failure, where the reply itself was read
         /// successfully and IS captured here.
         /// </summary>
         public string LastResponse => _lastResponse;
 
         /// <summary>
         /// A copy of the exact bytes taken off the wire by the last completed
-        /// command — empty after a set-only command, null before any command
+        /// command  -  empty after a set-only command, null before any command
         /// has completed. Each call returns a fresh copy.
         /// </summary>
         /// <returns>The raw response bytes, or null.</returns>
@@ -122,7 +122,7 @@ namespace FT891.Core
         /// <summary>
         /// Raised with each frame as it is sent to the radio (once per
         /// attempt, so retries raise it again). Handlers run on the awaiting
-        /// thread inside the engine's lock — keep them fast; exceptions they
+        /// thread inside the engine's lock  -  keep them fast; exceptions they
         /// throw are ignored.
         /// </summary>
         public event Action<string> FrameSent
@@ -133,8 +133,8 @@ namespace FT891.Core
 
         /// <summary>
         /// Raised with each raw reply as it is taken off the wire (completed
-        /// reads only — never for set-only commands or timed-out attempts).
-        /// Handlers run on the awaiting thread inside the engine's lock —
+        /// reads only  -  never for set-only commands or timed-out attempts).
+        /// Handlers run on the awaiting thread inside the engine's lock  - 
         /// keep them fast; exceptions they throw are ignored.
         /// </summary>
         public event Action<string> FrameReceived
@@ -144,7 +144,7 @@ namespace FT891.Core
         }
 
         // A throwing handler must never corrupt the transaction or get
-        // mis-wrapped into an FT891Exception — raises swallow everything.
+        // mis-wrapped into an FT891Exception  -  raises swallow everything.
         private void RaiseSent(string frame)
         {
             var h = _frameSent;
@@ -228,7 +228,7 @@ namespace FT891.Core
         /// <c>';'</c> is appended automatically.</param>
         /// <param name="expectedBytes">0 = set-only command, no reply to read;
         /// any positive value = a reply is expected (read to the <c>';'</c>
-        /// terminator — the value itself is the documented frame length and is
+        /// terminator  -  the value itself is the documented frame length and is
         /// used only in error messages); -1 = look up from
         /// <see cref="CatSpec.ResponseLength"/> (commands not in the table are
         /// treated as set-only).</param>
@@ -239,8 +239,8 @@ namespace FT891.Core
         /// or <see cref="string.Empty"/> for set-only commands.</returns>
         /// <exception cref="FT891Exception">The connection is not open, the radio
         /// did not produce a terminated reply within the timeout, or replied
-        /// <c>?;</c> (command rejected) — both after <see cref="TimeoutRetryCount"/>
-        /// extra attempts, if configured — or the transport faulted mid-command
+        /// <c>?;</c> (command rejected)  -  both after <see cref="TimeoutRetryCount"/>
+        /// extra attempts, if configured  -  or the transport faulted mid-command
         /// (the original error is in <see cref="Exception.InnerException"/>).</exception>
         /// <exception cref="OperationCanceledException">
         /// <paramref name="cancellationToken"/> was cancelled.</exception>
@@ -300,10 +300,10 @@ namespace FT891.Core
                     }
 
                     // Retry loop: timeouts and "?;" rejections come back around
-                    // (a rejection is frequently transient — the radio refusing
+                    // (a rejection is frequently transient  -  the radio refusing
                     // a command mid-tune or mid-menu). Inside the blocking
-                    // lambda every timeout — the engine's own zero-byte read
-                    // and the transports' TimeoutExceptions — is raised as a
+                    // lambda every timeout  -  the engine's own zero-byte read
+                    // and the transports' TimeoutExceptions  -  is raised as a
                     // raw TimeoutException with the partial byte count captured
                     // first, so this loop has two failure shapes to recognise;
                     // the single wrap into FT891Exception happens in the catch
@@ -316,7 +316,7 @@ namespace FT891.Core
                         attemptNo++;
                         cancellationToken.ThrowIfCancellationRequested();
                         _lastCommand = command;
-                        RaiseSent(command);          // once per attempt — retries raise again
+                        RaiseSent(command);          // once per attempt  -  retries raise again
                         try
                         {
                             string reply = await Task.Run(() =>
@@ -324,7 +324,7 @@ namespace FT891.Core
                                 _transport.DiscardInBuffer();
                                 _transport.Write(command);
 
-                                // Read up to the ';' terminator — delimiter-driven.
+                                // Read up to the ';' terminator  -  delimiter-driven.
                                 // CAT replies vary in length (KM is up to 53
                                 // bytes depending on the stored message), so the
                                 // terminator is the only reliable frame boundary.
@@ -341,7 +341,7 @@ namespace FT891.Core
                                     catch (TimeoutException)
                                     {
                                         // Both transports raise their timeout as a
-                                        // throw — capture how much of the frame DID
+                                        // throw  -  capture how much of the frame DID
                                         // arrive before re-raising, so the error
                                         // message can report it truthfully.
                                         lastTotalRead = totalRead;
@@ -364,7 +364,7 @@ namespace FT891.Core
                                     }
                                     if (totalRead == buffer.Length)
                                         throw new InvalidOperationException(
-                                            $"No ';' terminator within {MaxResponseBytes} bytes — the CAT stream is desynchronized.");
+                                            $"No ';' terminator within {MaxResponseBytes} bytes  -  the CAT stream is desynchronized.");
                                 }
                             }, cancellationToken).ConfigureAwait(false);
 
@@ -384,14 +384,14 @@ namespace FT891.Core
                             attemptsLeft--;
                             if (InterCommandDelayMs > 0)
                                 await Task.Delay(InterCommandDelayMs, cancellationToken).ConfigureAwait(false);
-                            // loop — the next attempt re-discards and re-writes
+                            // loop  -  the next attempt re-discards and re-writes
                         }
                         catch (CommandRejectedException) when (attemptsLeft > 0)
                         {
                             attemptsLeft--;
                             if (InterCommandDelayMs > 0)
                                 await Task.Delay(InterCommandDelayMs, cancellationToken).ConfigureAwait(false);
-                            // loop — the radio may simply have been busy
+                            // loop  -  the radio may simply have been busy
                         }
                         catch (TimeoutException ex)
                         {
